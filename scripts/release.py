@@ -25,8 +25,8 @@ def archive(name, base, paths):
         assert z.testzip() is None
     return dest
 plugin = Path("jellyfin/plugin")
-jf = archive("Jellyfin", plugin, [plugin/p for p in ["BttrPlay.dll","engine/prepare.mjs","engine/local.mjs","lib/sync.cjs","lib/clean.mjs","lib/tilesource.mjs","lib/tiles-headless.mjs","lib/timeline.mjs","lib/providers.mjs","lib/hosted.mjs","lib/ids.mjs"]])
-paths = [Path(p) for p in ["browser/package.json","browser/package-lock.json","scripts/edge-check.mjs","free/index.mjs","free/quota.mjs","free/public/demo.js","free/public/steel.webp","free/public/skyline.webp","free/wrangler.toml","free/README.md","free/public/index.html","free/public/_headers","README.md","Dockerfile",".dockerignore",".env.example","compose.yaml","package.json","server.mjs","scripts/bench.mjs","jellyfin/README.md","jellyfin/prepare.mjs","jellyfin/local.mjs"]]
+jf = archive("Jellyfin", plugin, [plugin/"Previews.dll"])
+paths = [Path(p) for p in ["browser/package.json","browser/package-lock.json","scripts/edge-check.mjs","free/index.mjs","free/quota.mjs","free/public/demo.js","free/public/steel.webp","free/public/skyline.webp","free/wrangler.toml","free/README.md","free/public/index.html","free/public/_headers","README.md","Dockerfile",".dockerignore",".env.example","compose.yaml","compose.release.yaml","package.json","server.mjs","scripts/bench.mjs","jellyfin/README.md","jellyfin/prepare.mjs","jellyfin/local.mjs"]]
 for folder in ["lib","test","docs","edge","worker","browser"]:
     paths.extend(p for p in Path(folder).iterdir() if p.suffix in {".cjs",".mjs",".md",".toml",".svg"})
 provider = archive("Provider",Path("."), paths)
@@ -36,5 +36,5 @@ entry = dict(version=version, targetAbi="10.11.11.0",changelog="See GitHub relea
     timestamp=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     checksum=hashlib.md5(jf.read_bytes()).hexdigest())
 manifest.write_text(json.dumps([dict(guid="4a07bf59-78b8-4ee0-be44-3fb2908db9b8",name="Previews",owner="itsmefrade",
-    category="Metadata",overview="Import missing Trickplay images.",description="Checks local video frames before import. Requires Node.js and FFmpeg.",versions=[entry])],indent=2)+"\n")
+    category="Metadata",overview="Import missing Trickplay images.",description="Checks local video frames before import. Uses Jellyfin’s configured FFmpeg.",versions=[entry])],indent=2)+"\n")
 (dist/"checksums.txt").write_text("".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in [jf,provider,manifest]))

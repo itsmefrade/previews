@@ -1,20 +1,20 @@
 # Jellyfin
 
-The plugin keeps its original BttrPlay identifier so existing installations can upgrade. It targets Jellyfin Server 10.11.11 and .NET 9.
+For Jellyfin Server 10.11.11, install through the catalog. The plugin is a single .NET assembly that runs the FFmpeg binary configured by Jellyfin. No external runtime installation is needed on a standard server. If the server lacks a working encoder, check Jellyfin’s playback settings.
 
-With a release ZIP, install Node.js and FFmpeg, extract the ZIP into the plugin directory below while Jellyfin is stopped, then follow step 3. The [catalog](../docs/release.md) becomes available after publication.
+1. Open **Dashboard → Plugins → Repositories** and add **Previews** with `https://previews.frade.workers.dev/manifest.json`.
+2. Under **Catalog**, install **Previews**, then restart Jellyfin.
+3. Under **Scheduled Tasks**, run **Previews · Import missing previews**. Avoid running the built-in generator simultaneously.
 
-Set `PREVIEWS_URL` in Jellyfin’s service environment to a hosted API origin for shared previews. Leave it unset to use hosted discovery by default, or supply a [private host configuration](../docs/sources.md). Both modes match video frames locally and work without a separate local API server.
+The importer checks the selected movie or episode against its timeline before writing tiles. Items with Trickplay are skipped. Images are retained when the plugin is removed. Discovery sends title identifiers to the hosted API. Image requests go directly to the selected sources. Local video files stay on the server. To use your own compatible API origin, set `PREVIEWS_URL` for the Jellyfin service.
+
+## Manual installation
+
+Stop Jellyfin and extract [Previews-Jellyfin.zip](https://github.com/itsmefrade/previews/releases/latest/download/Previews-Jellyfin.zip) into `plugins/Previews/` under the data directory. Restart the server. For a manual upgrade from 1.0, remove the previous plugin folder first to avoid loading two assemblies with the same plugin ID. Preserve any local stream policy separately.
 
 ## Build from source
 
-1. Install Node.js 22.16+, FFmpeg and the .NET 9 SDK. Set `DOTNET_ROOT` to the SDK installation root and `JELLYFIN_DIR` to the directory containing MediaBrowser.Controller.dll.
-2. Run `bash jellyfin/build.sh` from the project root. Stop Jellyfin and copy the entire contents of `jellyfin/plugin/` into the server's `plugins/BttrPlay/` directory.
-3. Restart Jellyfin. Run **Previews · Import missing previews** under Scheduled Tasks. Avoid running the native generator at the same time.
-
-The task skips existing previews. It reads samples from local movies and episodes and saves JPEG sheets only after a visual match. Generated sheets remain in Jellyfin if you uninstall the plugin.
-
-Set `BTTRPLAY_NODE` and `BTTRPLAY_FFMPEG` if the service cannot find those commands. Chromium is off unless `BTTRPLAY_BROWSER=1`. The plugin uses the same [source labels](../README.md#sources) as the API.
+Development requires .NET SDK 9 and the Jellyfin Server assemblies. Set `DOTNET_ROOT` to the SDK installation and `JELLYFIN_DIR` to the folder containing MediaBrowser.Controller.dll. Run `bash jellyfin/build.sh` and copy `jellyfin/plugin/Previews.dll` into the manual installation folder.
 
 ## Local stream adapters
 

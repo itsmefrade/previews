@@ -177,3 +177,24 @@ if('IntersectionObserver' in window){
  },{rootMargin:'200px'})
  observer.observe(seek)
 }else loadFilm()
+
+for(const button of document.querySelectorAll('[data-copy]')){
+ const field=document.getElementById(button.dataset.copy)
+ button.setAttribute('aria-live','polite')
+ let reset
+ button.addEventListener('click',async()=>{
+  clearTimeout(reset)
+  try{
+   await navigator.clipboard.writeText(field.textContent)
+   button.textContent='Copied'
+  }catch{
+   const range=document.createRange()
+   range.selectNodeContents(field)
+   const selection=getSelection()
+   selection.removeAllRanges()
+   selection.addRange(range)
+   button.textContent='Selected'
+  }
+  reset=setTimeout(()=>{button.textContent='Copy'},2000)
+ })
+}

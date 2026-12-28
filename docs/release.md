@@ -7,7 +7,7 @@ GitHub Actions manual runs build packages and test the container without publish
 After the first release, add this repository URL in Jellyfin's plugin settings.
 
 ```text
-https://github.com/itsmefrade/previews/releases/latest/download/manifest.json
+https://previews.frade.workers.dev/manifest.json
 ```
 
 The catalog points to the tagged download. Its MD5 field is for Jellyfin compatibility. Verify downloaded assets against the separate SHA-256 file. Cloudflare deployment is independent.

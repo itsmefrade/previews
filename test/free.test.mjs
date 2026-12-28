@@ -14,7 +14,10 @@ test('English landing page does not expose a media viewer or fetch media',()=>{
  assert.match(html,/Scheduled Tasks/)
  assert.match(html,/AIO_URL/)
  assert.match(html,/itsmefrade\/previews#quick-start/)
- for(const name of ['Jellyfin','Provider'])assert.ok(html.includes('https://github.com/itsmefrade/previews/releases/latest/download/Previews-'+name+'.zip'))
+ assert.ok(html.includes('https://previews.frade.workers.dev/manifest.json'))
+ assert.equal((html.match(/data-copy=/g)||[]).length,2)
+ assert.ok(html.includes('docker compose -p previews -f - up -d'))
+ assert.doesNotMatch(html,/install Node|download\/Previews-/i)
  assert.match(html,/mango\.blender\.org/)
  assert.match(html,/CC BY 3.0/)
  assert.match(html,/<footer>[^]*class="credit">Source:[^]*<\/small><\/footer>/)
@@ -26,7 +29,7 @@ test('English landing page does not expose a media viewer or fetch media',()=>{
  }
  assert.equal(readFileSync(new URL('../free/public/steel.webp',import.meta.url)).toString('ascii',8,12),'WEBP')
  assert.match(html,/<html lang="en"/)
- assert.doesNotMatch(html,/<(?:form|button|iframe|video)\b|type="search"|\sdownload\b/i)
+ assert.doesNotMatch(html,/<(?:form|iframe|video)\b|type="search"|\sdownload\b/i)
 })
 test('native clients can discover previews without a viewer link',async t=>{
  const old=globalThis.caches
@@ -89,4 +92,26 @@ test('client refuses untrusted v3 candidate URLs without contacting them',async 
  }
  await assert.rejects(providerFor('https://local.example')({type:'movie',tmdb:278},AbortSignal.timeout(800)),/No validated sources/)
  assert.equal(called,1)
+})
+
+test('catalog validates release identity, caches GET and serves HEAD',async t=>{
+ const old=[globalThis.caches,globalThis.fetch]
+ t.after(()=>{[globalThis.caches,globalThis.fetch]=old})
+ const cache=new Map()
+ globalThis.caches={default:{match:async k=>cache.get(k)?.clone(),put:async(k,v)=>cache.set(k,v)}}
+ const item={guid:'4a07bf59-78b8-4ee0-be44-3fb2908db9b8',name:'Previews',
+  versions:[{version:'1.1.0.0',checksum:'f'.repeat(32),sourceUrl:'https://invalid.example/example.zip'}]}
+ let n=0
+ globalThis.fetch=async url=>{
+  n++
+  assert.equal(url,'https://github.com/itsmefrade/previews/releases/latest/download/manifest.json')
+  return Response.json([item])
+ }
+ const call=(method='GET',suffix='')=>worker.fetch(new Request('https://local.example/manifest.json'+suffix,{method}),{},{waitUntil:()=>{}})
+ assert.equal((await call('GET','?url=other')).status,404)
+ assert.equal((await call()).status,503)
+ item.versions[0].sourceUrl='https://github.com/itsmefrade/previews/releases/download/v1.1.0/Previews-Jellyfin.zip'
+ assert.deepEqual(await(await call()).json(),[item])
+ assert.equal(await (await call('HEAD')).text(),'')
+ assert.equal(n,2)
 })

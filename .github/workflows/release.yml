@@ -56,6 +56,7 @@ jobs:
           python3 scripts/release.py "$TAG"
           (cd dist && sha256sum -c checksums.txt)
           "$RUNNER_TEMP/gitleaks/gitleaks" dir dist --redact --max-archive-depth 2
+          AIO_URL=https://example.org AIO_TOKEN=fixture PROVIDER_KEY=fixture docker compose -p previews -f - config --quiet < compose.release.yaml
           docker build -t previews:test .
           docker run --rm previews:test node --input-type=module -e "import {service} from './server.mjs'; service({PREVIEWS_MODE:'public'})"
       - uses: actions/upload-artifact@v4

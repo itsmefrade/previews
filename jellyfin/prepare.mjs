@@ -8,10 +8,10 @@ import {promisify} from 'node:util'
 import {stat,mkdir,writeFile} from 'node:fs/promises'
 import {join,isAbsolute} from 'node:path'
 import {pathToFileURL} from 'node:url'
-const {describe,compare,consensus}=globalThis.BttrMatch
+const {describe,compare,consensus}=globalThis.PreviewsMatch
 const run=promisify(execFile)
 async function ff(args,signal){
- return (await run(process.env.BTTRPLAY_FFMPEG||'ffmpeg',['-hide_banner','-v','error','-nostdin','-threads','2','-filter_threads','1',...args],{signal,timeout:40000,maxBuffer:100000000,encoding:'buffer'})).stdout
+ return (await run(process.env.PREVIEWS_FFMPEG||'ffmpeg',['-hide_banner','-v','error','-nostdin','-threads','2','-filter_threads','1',...args],{signal,timeout:40000,maxBuffer:100000000,encoding:'buffer'})).stdout
 }
 const area=96*54
 function vecs(raw){return Array.from({length:Math.floor(raw.length/area)},(_,i)=>describe(raw.subarray(i*area,(i+1)*area),96,54))}

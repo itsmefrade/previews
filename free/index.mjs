@@ -8,10 +8,31 @@ async function ipKey(ip,secret){
  const bytes=await crypto.subtle.sign('HMAC',await signer,encode.encode(ip))
  return btoa(String.fromCharCode(...new Uint8Array(bytes,0,16)))
 }
+// A fixed GitHub release feed, never a client-supplied URL.
+async function catalog(request,ctx){
+ const key=new URL('/manifest.json',request.url).href
+ const cache=caches.default
+ const hit=await cache.match(key)
+ if(hit)return request.method==='HEAD'?new Response(null,{headers:hit.headers}):hit
+ try{
+  const endpoint='https://github.com/itsmefrade/previews/releases/latest/download/manifest.json'
+  const upstream=await fetch(endpoint,{signal:AbortSignal.timeout(10000),headers:{'User-Agent':'Previews-Catalog'}})
+  if(!upstream.ok)throw Error()
+  const list=await upstream.json(),plugin=list[0],v=plugin.versions[0]
+  const tag=v.version.split('.').slice(0,3).join('.')
+  if(list.length!==1||plugin.guid!=='4a07bf59-78b8-4ee0-be44-3fb2908db9b8'||plugin.name!=='Previews'||
+     plugin.versions.length!==1||!/^\d+\.\d+\.\d+\.0$/.test(v.version)||!(/^[a-f0-9]{32}$/).test(v.checksum)||
+     v.sourceUrl!=='https://github.com/itsmefrade/previews/releases/download/v'+tag+'/Previews-Jellyfin.zip')throw Error()
+  const result=Response.json(list,{headers:{...headers,'Cache-Control':'public, max-age=300'}})
+  ctx.waitUntil(cache.put(key,result.clone()).catch(()=>{}))
+  return request.method==='HEAD'?new Response(null,{headers:result.headers}):result
+ }catch{return new Response(null,{status:503,headers:{...headers,'Retry-After':'60'}})}
+}
 export default {
  async fetch(req,env,ctx){
   const url=new URL(req.url)
   if(!['GET','HEAD'].includes(req.method))return new Response(null,{status:405,headers})
+  if(url.pathname==='/manifest.json'&&!url.search)return catalog(req,ctx)
   if(url.pathname==='/health')return Response.json({ok:true,delivery:'client',syncVerified:false},{headers})
   const m=/^\/(movie|tv)\/([1-9]\d{0,9})(?:\/(0|[1-9]\d{0,3})\/([1-9]\d{0,3}))?$/.exec(url.pathname)
   if(!m||url.search||(m[1]==='tv')!==!!m[3])return new Response(null,{status:404,headers})

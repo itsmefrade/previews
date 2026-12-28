@@ -88,6 +88,14 @@ article{animation:grow linear both;animation-timeline:view();animation-range:ent
 #start details p{margin-bottom:20px;font-size:15px}
 footer{padding-top:0;border:0}
 footer>a{font-weight:500}
+.copy{display:flex;align-items:center;gap:10px;margin:12px 0 6px;padding:12px 14px;background:#111;border:1px solid #292929;border-radius:10px}
+.copy code{flex:1;min-width:0;user-select:all}
+.copy button{font:500 13px system-ui;color:#101010;background:#ffd2a2;border:0;border-radius:7px;padding:9px 12px;cursor:pointer;min-width:70px}
+.copy button:hover{background:#ffe1c2}
+.copy button:active{transform:translateY(1px)}
+.copy button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#start .manual{font-size:14px;margin:18px 0 0;text-align:center}
+@media(max-width:480px){.copy{align-items:stretch;flex-direction:column}.copy button{min-height:42px}}
 </style>
 </head>
 <body>
@@ -120,21 +128,22 @@ footer>a{font-weight:500}
 <details open>
 <summary>Jellyfin<span>Native Trickplay</span></summary>
 <ol>
-<li>On your Jellyfin 10.11.11 server, install Node.js 22.16 or later and FFmpeg.</li>
-<li>Stop Jellyfin and extract <a href="https://github.com/itsmefrade/previews/releases/latest/download/Previews-Jellyfin.zip">Previews-Jellyfin.zip</a> into <code>plugins/BttrPlay/</code> inside the Jellyfin data directory.</li>
-<li>For hosted lookups, set <code>PREVIEWS_URL=https://previews.frade.workers.dev</code> in the Jellyfin service environment. The public build uses this service by default.</li>
-<li>Restart Jellyfin. In <b>Dashboard → Scheduled Tasks</b>, run <b>Previews · Import missing previews</b>. Existing Trickplay images are preserved.</li>
+<li>In Jellyfin 10.11.11, open <b>Dashboard → Plugins → Repositories</b>. Add a repository named <b>Previews</b> using this URL.
+<div class="copy"><code id="catalog">https://previews.frade.workers.dev/manifest.json</code><button type="button" data-copy="catalog" aria-label="Copy repository URL">Copy</button></div></li>
+<li>Open <b>Catalog</b>, select <b>Previews</b>, choose <b>Install</b> and restart Jellyfin.</li>
+<li>Under <b>Scheduled Tasks</b>, run <b>Previews · Import missing previews</b>. Existing Trickplay images are preserved.</li>
 </ol>
+<p>Uses Jellyfin’s configured FFmpeg. No separate runtime or server is required.</p>
 </details>
 <details>
-<summary>AIOStreams<span>Self-hosted sync</span></summary>
+<summary>AIOStreams<span>Docker Compose</span></summary>
 <ol>
-<li>Extract <a href="https://github.com/itsmefrade/previews/releases/latest/download/Previews-Provider.zip">Previews-Provider.zip</a> on a machine with Docker Compose. Copy <code>.env.example</code> to <code>.env</code> and set <code>PROVIDER_KEY</code> to a private random key of at least 32 characters.</li>
-<li>Set <code>AIO_URL</code> to your AIOStreams server origin and add <code>AIO_TOKEN</code> or both <code>AIO_UUID</code> and <code>AIO_PASSWORD</code>. Keep these credentials private.</li>
-<li>Run <code>docker compose up -d --build</code> in the extracted folder. Start playback in AIOStreams.</li>
-<li>On the same machine, request <code>http://127.0.0.1:48361/now</code> with <code>Authorization: Bearer &lt;PROVIDER_KEY&gt;</code> and pass the returned timeline to a compatible player.</li>
+<li>Create a private <code>.env</code> file with <code>AIO_URL</code>, <code>AIO_TOKEN</code> and a random <code>PROVIDER_KEY</code> of at least 32 characters. <a href="https://github.com/itsmefrade/previews#aiostreams">Setup guide ↗</a></li>
+<li>In that folder, run this command with Docker Compose installed.
+<div class="copy"><code id="compose">curl -fsSL https://raw.githubusercontent.com/itsmefrade/previews/v1.1.0/compose.release.yaml | docker compose -p previews -f - up -d</code><button type="button" data-copy="compose" aria-label="Copy Docker Compose command">Copy</button></div></li>
+<li>Start playback. Connect your player to <code>http://127.0.0.1:48361/now</code> on the same machine with <code>Authorization: Bearer &lt;PROVIDER_KEY&gt;</code>.</li>
 </ol>
-<p>Your player needs to display timeline images. Installing a manifest alone won’t add a preview to the seek bar.</p>
+<p>Your player must support preview timelines. The manifest alone cannot add a seek bar to a player.</p>
 </details>
 <details>
 <summary>Public API<span>Available now</span></summary>
@@ -145,6 +154,7 @@ footer>a{font-weight:500}
 </ol>
 <p>The public API returns source locations. File matching runs locally.</p>
 </details>
+<p class="manual"><a href="https://github.com/itsmefrade/previews/releases/latest">Manual installation · ZIP files ↗</a></p>
 </section>
 <article><h2>How it works</h2><div><p>Previews looks up a movie or episode across multiple sources. The self-hosted service checks the available timelines and selects a usable set of frames.</p>
 <p>To check timing, it compares scenes from both halves of your file. If the first check is inconclusive, it samples four frames per scene. At least four scenes must agree before the timeline shifts.</p></div></article>

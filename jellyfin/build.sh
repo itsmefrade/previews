@@ -11,7 +11,4 @@ mkdir -p .build
 version="${1:-0.1.0.0}"
 [[ "$version" =~ ^[0-9]+(\.[0-9]+){3}$ ]] || exit 2
 sed "s/0[.]1[.]0[.]0/$version/" Plugin.cs > .build/Plugin.cs
-"$D/dotnet" "$D/sdk/$("$D/dotnet" --version)/Roslyn/bincore/csc.dll" -nologo -deterministic -target:library -nullable:enable -out:plugin/BttrPlay.dll "${refs[@]}" .build/Plugin.cs
-mkdir -p plugin/engine plugin/lib
-cp prepare.mjs local.mjs plugin/engine/
-cp ../lib/{sync.cjs,clean.mjs,providers.mjs,tilesource.mjs,tiles-headless.mjs,timeline.mjs,ids.mjs,hosted.mjs} plugin/lib/
+"$D/dotnet" "$D/sdk/$("$D/dotnet" --version)/Roslyn/bincore/csc.dll" -nologo -deterministic -target:library -nullable:enable -out:plugin/Previews.dll "${refs[@]}" .build/Plugin.cs NativeEngine.cs Loopback.cs

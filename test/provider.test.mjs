@@ -16,7 +16,7 @@ test('reject ambiguity, wrong size, and unknown source',()=>{
  for(const h of [{},{videoSize:213},{sourceId:'bad'}])assert.throws(()=>chooseVersion([v,v],h))
 })
 test('AIO sign-in, session selection, range reads, visual sync, versioned endpoints',async t=>{
- const scratch=mkdtempSync(join(tmpdir(),'bttr-provider-'))
+ const scratch=mkdtempSync(join(tmpdir(),'previews-provider-'))
  t.after(()=>rmSync(scratch,{recursive:true,force:true}))
  const file=join(scratch,'test.mkv')
  ff(['-f','lavfi','-i','nullsrc=s=160x90:r=1/5:d=240,geq=lum=128+92*sin((floor(X/16)*31+floor(Y/10)*79+27)*(N+1)*1.859):cb=128:cr=128','-c:v','ffv1','-f','matroska',file])

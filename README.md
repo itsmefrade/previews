@@ -6,9 +6,17 @@ Seek previews for **native Jellyfin Trickplay** and **AIOStreams** playback. Loo
 
 ## Quick start
 
-[Download Jellyfin plugin](https://github.com/itsmefrade/previews/releases/latest/download/Previews-Jellyfin.zip) · [Download provider](https://github.com/itsmefrade/previews/releases/latest/download/Previews-Provider.zip) · [Checksums](https://github.com/itsmefrade/previews/releases/latest/download/checksums.txt)
+### Jellyfin
 
-For Jellyfin, follow the [plugin setup](jellyfin/README.md). For AIOStreams, use the [private provider](#aiostreams) with a player that reads preview timelines.
+Add **Previews** under **Dashboard → Plugins → Repositories** using the URL below. Install **Previews** in the catalog, restart Jellyfin and run **Previews · Import missing previews** under Scheduled Tasks.
+
+```text
+https://previews.frade.workers.dev/manifest.json
+```
+
+The plugin uses Jellyfin’s FFmpeg. No Node.js or separate server is required. [Plugin guide](jellyfin/README.md) · [Manual packages](https://github.com/itsmefrade/previews/releases/latest)
+
+### Provider options
 
 | Mode | Setup | Sync |
 | --- | --- | --- |
@@ -19,7 +27,7 @@ For Jellyfin, follow the [plugin setup](jellyfin/README.md). For AIOStreams, use
 
 The hosted API returns preview locations. Your client contacts the image hosts directly. For optional proxying of HTTP media requests, set `PREVIEWS_IMAGE_PROXY` in the self-hosted service’s private `.env` with Node 22.21+ or 24.5+. Browser fallbacks use their own network settings.
 
-Requires Node.js 22.16+, FFmpeg and ffprobe. Start the API from the project root.
+Only a source installation of the standalone API needs Node.js 22.16+, FFmpeg and ffprobe. Docker includes them. Start the API from the project root.
 
 ```sh
 npm start
@@ -57,7 +65,15 @@ Run `node scripts/bench.mjs` to reproduce with TMDB 259909 S02E09 and 969681. Co
 
 ## AIOStreams
 
-File matching runs on your private instance.
+File matching runs on your private instance. For Docker Compose, create a private `.env` in an empty directory. Set `AIO_URL` to your reachable HTTPS server origin, `AIO_TOKEN` to a session token and `PROVIDER_KEY` to a unique secret generated with `openssl rand -hex 32`. Never commit this file.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/itsmefrade/previews/v1.1.0/compose.release.yaml | docker compose -p previews -f - up -d
+```
+
+Start playback and request `http://127.0.0.1:48361/now` with the header `Authorization: Bearer <PROVIDER_KEY>`. The service binds to loopback. Your player must support preview timelines. [Review the Compose file](compose.release.yaml).
+
+### Running from source
 
 1. Copy [`.env.example`](.env.example) to `.env`. Set `AIO_URL` to your server origin, then set `AIO_UUID` and `AIO_PASSWORD` or use `AIO_TOKEN`.
 2. Restart Previews and start playback in AIOStreams.
@@ -86,10 +102,6 @@ When the player sends the filename and size, Previews looks up the matching stre
 
 > [!IMPORTANT]
 > The manifest prepares images. Your player still needs to read the API to display them on its seek bar.
-
-## Jellyfin
-
-[Install the server plugin](jellyfin/README.md) to fill gaps in your library. It checks local files before saving previews and skips titles that already have Trickplay images.
 
 ## How sync works
 

@@ -8,7 +8,7 @@ import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import assert from 'node:assert/strict'
 const ff=(...args)=>execFileSync('ffmpeg',['-v','error',...args])
-const work=await mkdtemp(join(tmpdir(),'bttr-fixture-'))
+const work=await mkdtemp(join(tmpdir(),'previews-fixture-'))
 try{
  const file=join(work,'example.mkv')
  ff('-f','lavfi','-i','nullsrc=s=160x90:r=1/5:d=240,geq=lum=128+92*sin((floor(X/16)*31+floor(Y/10)*79+27)*(N+1)*1.859):cb=128:cr=128','-c:v','ffv1',file)
@@ -27,5 +27,5 @@ try{
  ff('-i',join(work,'out','0.jpg'),'-f','null','-')
  const invalid=await prepare({work,file,end:800},AbortSignal.timeout(15000),async()=>({source:'wrong duration',width:160,height:90,count:24,step:10,sheets:[sheet],columns:6,rows:4}))
  assert.equal(invalid,null)
- assert.equal(globalThis.BttrMatch.consensus([{shift:0},{shift:10},{shift:-20},{shift:35}]),null)
+ assert.equal(globalThis.PreviewsMatch.consensus([{shift:0},{shift:10},{shift:-20},{shift:35}]),null)
 }finally{await rm(work,{recursive:true,force:true})}
