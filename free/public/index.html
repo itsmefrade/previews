@@ -77,25 +77,27 @@ article{animation:grow linear both;animation-timeline:view();animation-range:ent
 #start details{border-bottom:1px solid #242424}
 #start summary{display:flex;align-items:center;cursor:pointer;list-style:none;padding:18px 0;font-weight:500;gap:12px}
 #start summary::-webkit-details-marker{display:none}
-#start summary:after{content:"+";color:#ffd2a2;font-size:22px;line-height:1}
+#start summary:after{content:"+";color:#d0d0d4;font-size:22px;line-height:1}
 #start details[open] summary:after{content:"−"}
-#start summary:hover{color:#ffd2a2}
+#start summary:hover{color:#d0d0d4}
 #start summary span{margin-left:auto;font-size:13px;color:#aaa9ae;font-weight:400;text-align:right}
 #start ol{padding:0 0 12px 22px;margin:0}
 #start li{padding:0 0 12px 6px;color:#bfbfc4;overflow-wrap:anywhere}
-#start li::marker{color:#ffd2a2}
-#start code{font: .89em/1.5 ui-monospace,monospace;color:#f6dfca}
+#start li::marker{color:#d0d0d4}
+#start code{font: .89em/1.5 ui-monospace,monospace;color:#e0e0e3}
 #start details p{margin-bottom:20px;font-size:15px}
 footer{padding-top:0;border:0}
 footer>a{font-weight:500}
-.copy{display:flex;align-items:center;gap:10px;margin:12px 0 6px;padding:12px 14px;background:#111;border:1px solid #292929;border-radius:10px}
+.copy{display:flex;align-items:center;gap:10px;margin:12px 0 6px;padding:8px 9px 8px 14px;background:#101010;border:1px solid #292929;border-radius:10px}
 .copy code{flex:1;min-width:0;user-select:all}
-.copy button{font:500 13px system-ui;color:#101010;background:#ffd2a2;border:0;border-radius:7px;padding:9px 12px;cursor:pointer;min-width:70px}
-.copy button:hover{background:#ffe1c2}
+#start a,footer>a{color:#e4e4e7}
+#start a:hover,footer>a:hover{color:white}
+.copy button{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;font:500 12px system-ui;color:#b8b8bf;background:transparent;border:0;border-radius:6px;min-height:32px;padding:0 7px;cursor:pointer}
+.copy button:before{content:"";width:9px;height:11px;border:1.4px solid currentColor;border-radius:2px;box-shadow:-3px -3px 0 -1px #101010,-3px -3px currentColor;margin:3px 0 0 3px}
+.copy button:hover{background:#202020;color:white}
 .copy button:active{transform:translateY(1px)}
-.copy button:focus-visible{outline:2px solid #fff;outline-offset:3px}
-#start .manual{font-size:14px;margin:18px 0 0;text-align:center}
-@media(max-width:480px){.copy{align-items:stretch;flex-direction:column}.copy button{min-height:42px}}
+.copy button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:480px){.copy{gap:5px;padding:6px 4px 6px 10px}.copy button{min-height:40px}#start .copy code{font-size:12px}}
 </style>
 </head>
 <body>
@@ -110,7 +112,7 @@ footer>a{font-weight:500}
 <h1>Previews</h1>
 <p>See the scene before you seek.</p>
 </section>
-<section class="film" aria-label="Film preview demo">
+<section id="demo" class="film" aria-label="Film preview demo">
 <div class="stage">
 <div class="backdrop" aria-hidden="true"></div>
 <header><h2>Tears of Steel</h2><p id="hint">Explore the timeline to preview a scene.</p></header>
@@ -155,7 +157,6 @@ footer>a{font-weight:500}
 </ol>
 <p>The public API returns source locations. File matching runs locally.</p>
 </details>
-<p class="manual"><a href="https://github.com/itsmefrade/previews/releases/latest">Manual installation · ZIP files ↗</a></p>
 </section>
 <article><h2>How it works</h2><div><p>Previews looks up a movie or episode across multiple sources. The self-hosted service checks the available timelines and selects a usable set of frames.</p>
 <p>To check timing, it compares scenes from both halves of your file. If the first check is inconclusive, it samples four frames per scene. At least four scenes must agree before the timeline shifts.</p></div></article>
@@ -171,7 +172,7 @@ footer>a{font-weight:500}
 </div></article>
 <article><h2>Privacy</h2><p>The public API takes a TMDB ID and episode numbers. Your player contacts image hosts directly, so they can see your IP. Self-hosting supports a proxy for image requests.</p></article>
 <article><h2>Compatibility</h2><p>The Jellyfin plugin adds native Trickplay previews. Self-hosted Previews can match the file playing in AIOStreams.</p></article>
-<footer><a href="#start">Get started ↑</a><small class="credit">Source: <a href="https://mango.blender.org/sharing/">Tears of Steel</a> (CC) Blender Foundation | <a href="https://mango.blender.org/">mango.blender.org</a> · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a> · Frames sampled every 5 seconds.</small></footer>
+<footer><a href="#start">Get started ↑</a><a href="https://github.com/itsmefrade/previews">GitHub ↗</a><small class="credit">Source: <a href="https://mango.blender.org/sharing/">Tears of Steel</a> (CC) Blender Foundation | <a href="https://mango.blender.org/">mango.blender.org</a> · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a> · Frames sampled every 5 seconds.</small></footer>
 </section>
 </main>
 <script src="./demo.js" defer></script>

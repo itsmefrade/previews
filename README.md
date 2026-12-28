@@ -1,4 +1,14 @@
-# ![Previews](docs/previews.svg)
+<p align="center">
+  <a href="https://previews.frade.workers.dev/#demo"><img src="docs/previews.svg" width="960" alt="Previews · Try the live demo"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/itsmefrade/previews/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/itsmefrade/previews?color=267ab8"></a>
+  <a href="https://github.com/itsmefrade/previews/actions/workflows/release.yml"><img alt="Release CI" src="https://img.shields.io/github/actions/workflow/status/itsmefrade/previews/release.yml?label=CI&amp;logo=github"></a>
+  <a href="#jellyfin"><img alt="Jellyfin 10.11.11" src="https://img.shields.io/badge/Jellyfin-10.11.11-8055cd?logo=jellyfin&amp;logoColor=white"></a>
+  <a href="#aiostreams"><img alt="AIOStreams · Docker" src="https://img.shields.io/badge/AIOStreams-Docker-1879bc?logo=docker&amp;logoColor=white"></a>
+  <a href="https://previews.frade.workers.dev/#demo"><img alt="Live demo" src="https://img.shields.io/badge/demo-live-e0b284"></a>
+</p>
 
 [Quick start](#quick-start) · [AIOStreams](#aiostreams) · [Jellyfin](#jellyfin) · [API](#api) · [Türkçe](docs/provider.tr.md)
 
@@ -14,7 +24,7 @@ Add **Previews** under **Dashboard → Plugins → Repositories** using the URL 
 https://previews.frade.workers.dev/manifest.json
 ```
 
-The plugin uses Jellyfin’s FFmpeg. No Node.js or separate server is required. [Plugin guide](jellyfin/README.md) · [Manual packages](https://github.com/itsmefrade/previews/releases/latest)
+The plugin uses Jellyfin’s FFmpeg. No Node.js or separate server is required. [Plugin guide](jellyfin/README.md)
 
 ### Provider options
 
