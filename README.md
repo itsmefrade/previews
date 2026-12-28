@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://previews.frade.workers.dev/#demo"><img src="docs/previews.svg" width="960" alt="Previews · Try the live demo"></a>
+  <a href="https://previews.frade.workers.dev/"><img src="docs/previews.svg" width="960" alt="Previews · Try the live demo"></a>
 </p>
 
 <p align="center">
@@ -7,7 +7,7 @@
   <a href="https://github.com/itsmefrade/previews/actions/workflows/release.yml"><img alt="Release CI" src="https://img.shields.io/github/actions/workflow/status/itsmefrade/previews/release.yml?label=CI&amp;logo=github"></a>
   <a href="#jellyfin"><img alt="Jellyfin 10.11.11" src="https://img.shields.io/badge/Jellyfin-10.11.11-8055cd?logo=jellyfin&amp;logoColor=white"></a>
   <a href="#aiostreams"><img alt="AIOStreams · Docker" src="https://img.shields.io/badge/AIOStreams-Docker-1879bc?logo=docker&amp;logoColor=white"></a>
-  <a href="https://previews.frade.workers.dev/#demo"><img alt="Live demo" src="https://img.shields.io/badge/demo-live-e0b284"></a>
+  <a href="https://previews.frade.workers.dev/"><img alt="Live demo" src="https://img.shields.io/badge/demo-live-e0b284"></a>
 </p>
 
 [Quick start](#quick-start) · [AIOStreams](#aiostreams) · [Jellyfin](#jellyfin) · [API](#api) · [Türkçe](docs/provider.tr.md)
