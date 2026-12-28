@@ -196,3 +196,7 @@ The public client discovers Mercury, Venus, Earth and Mars through the hosted AP
 Planet names are stable identifiers. Source URLs are visible in API responses and network traffic. The repository and release packages omit the operator’s host list. See [source configuration](docs/sources.md) for independent deployments.
 
 The optional [Cloudflare finder](worker/README.md) caches public indexes for up to one hour. Its default limit is 300 lookups per minute per IP per location. Image requests are separate.
+
+## Other projects
+
+[FraxEngine](https://github.com/itsmefrade/fraxengine) — A browser media engine for Dolby Vision, HDR and lossless object audio in Chrome.

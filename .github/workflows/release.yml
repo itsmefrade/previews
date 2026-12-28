@@ -99,4 +99,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           (cd dist && sha256sum -c checksums.txt)
-          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "${GITHUB_REF_NAME#v} Previews" --generate-notes
