@@ -41,7 +41,10 @@ test('native clients can discover previews without a viewer link',async t=>{
  const cache=new Map()
  globalThis.caches={default:{match:async k=>cache.get(k)?.clone(),put:async(k,r)=>cache.set(k,r)}}
  const QUOTA={idFromName:k=>k,get:()=>({fetch:async()=>new Response(null,{status:204})})}
- const call=path=>worker.fetch(new Request('https://local.example'+path),{IP_KEY:'test',QUOTA,LOOKUPS:{limit:async()=>({success:true})}},{waitUntil(){}})
+ const ok={limit:async()=>({success:true})}
+ const env={IP_KEY:'test',KEY_SIGNING_SECRET:crypto.randomUUID(),QUOTA,KEY_OPS:ok,LOOKUPS:ok,PER_KEY:ok,REVOKED:{get:async()=>null}}
+ const {key}=await (await worker.fetch(new Request('https://local.example/install/jellyfin',{method:'POST'}),env,{})).json()
+ const call=path=>worker.fetch(new Request('https://local.example/discovery'+path,{headers:{Authorization:'Bearer '+key}}),env,{waitUntil(){}})
  for(const path of ['/movie/278','/tv/1396/1/1']){
   const result=await (await call(path)).json()
   assert.equal(result.viewer,undefined)

@@ -1,3 +1,4 @@
+import {issue,authenticate,verifyChallenge} from './keys.mjs'
 import {httpCandidates} from '../lib/providers.mjs'
 const headers={'Access-Control-Allow-Origin':'*','X-Content-Type-Options':'nosniff','Cache-Control':'no-store'}
 export {Quota} from './quota.mjs'
@@ -28,32 +29,80 @@ async function catalog(request,ctx){
   return request.method==='HEAD'?new Response(null,{headers:result.headers}):result
  }catch{return new Response(null,{status:503,headers:{...headers,'Retry-After':'60'}})}
 }
-export default {
- async fetch(req,env,ctx){
-  const url=new URL(req.url)
-  if(!['GET','HEAD'].includes(req.method))return new Response(null,{status:405,headers})
-  if(url.pathname==='/manifest.json'&&!url.search)return catalog(req,ctx)
-  if(url.pathname==='/health')return Response.json({ok:true,delivery:'client',syncVerified:false},{headers})
-  const m=/^\/(movie|tv)\/([1-9]\d{0,9})(?:\/(0|[1-9]\d{0,3})\/([1-9]\d{0,3}))?$/.exec(url.pathname)
-  if(!m||url.search||(m[1]==='tv')!==!!m[3])return new Response(null,{status:404,headers})
-  const ip=req.headers.get('CF-Connecting-IP')||'guest'
-  const deny=wait=>new Response(null,{status:429,headers:{...headers,'Retry-After':wait||'60'}})
-  if(!(await env.LOOKUPS.limit({key:ip})).success)return deny()
-  const cache=caches.default,key=url.href+'?schema=3',hit=await cache.match(key)
-  try{
-   const quota=env.QUOTA.get(env.QUOTA.idFromName('public'))
-   const res=await quota.fetch('https://quota.internal/',{headers:hit?{}:{'Cold-Key':await ipKey(ip,env.IP_KEY)}})
-   if(!res.ok)return deny(res.headers.get('Retry-After'))
-  }catch{return new Response(null,{status:503,headers:{...headers,'Retry-After':'60'}})}
-  let response=hit
-  if(!response){
-   const [,type,tmdb,season,episode]=m
-   const sources=httpCandidates({tmdb,season,episode})
-   response=Response.json({type,tmdb,season,episode,delivery:'client',discoveryVersion:3,syncVerified:false,...sources[0],sources,edgeTrim:{mode:'auto',maxFraction:0.055}},{headers:{...headers,'Cache-Control':'public, max-age=86400'}})
-   ctx.waitUntil(cache.put(key,response.clone()).catch(()=>{}))
-  }
-  const h=new Headers(response.headers)
-  h.set('X-Previews-Edge',hit?'HIT':'MISS')
-  return new Response(req.method==='HEAD'?null:response.body,{headers:h})
+const cors={...headers,'Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'GET, HEAD, POST, OPTIONS','Access-Control-Expose-Headers':'Retry-After, X-Previews-Edge'}
+const fail=(status,error,extra={})=>Response.json({error},{status,headers:{...cors,...extra}})
+const deny=wait=>fail(429,'Rate limit reached',{'Retry-After':wait||'60'})
+const unauthorized=()=>fail(401,'A valid API key is required',{'WWW-Authenticate':'Bearer'})
+function quota(env,path,fields){
+ return env.QUOTA.get(env.QUOTA.idFromName('public')).fetch('https://quota.internal/'+path,{headers:fields})
+}
+async function handle(req,env,ctx){
+ const url=new URL(req.url)
+ if(url.search)return fail(404,'Not found')
+ if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors})
+ const ip=req.headers.get('CF-Connecting-IP')||'guest'
+ const now=Math.floor(Date.now()/1000)
+ if(req.method==='POST'&&['/install/jellyfin','/install/aiostreams'].includes(url.pathname)){
+  if(req.headers.has('Origin')||req.headers.has('Authorization')||(req.body&&req.headers.get('Content-Length')!=='0'))return fail(400,'Unexpected installation request')
+  if(!(await env.KEY_OPS.limit({key:ip})).success)return deny()
+  const client=await ipKey('install:'+ip,env.IP_KEY)
+  const result=await quota(env,'issue',{Client:client,Proof:crypto.randomUUID()})
+  if(!result.ok)return deny(result.headers.get('Retry-After'))
+  return Response.json(await issue(env,now,true),{status:201,headers})
  }
+ if(req.method==='POST'&&['/v1/keys','/v1/keys/revoke'].includes(url.pathname)){
+  if(!(await env.KEY_OPS.limit({key:ip})).success)return deny()
+  if(url.pathname.endsWith('/revoke')){
+   const user=await authenticate(req.headers.get('Authorization'),env,now)
+   if(!user)return unauthorized()
+   await revoke(env,user,now)
+   return new Response(null,{status:204,headers:cors})
+  }
+  const proof=await verifyChallenge(req,env,ip)
+  if(!proof)return fail(403,'Verification failed')
+  const res=await quota(env,'issue',{Client:await ipKey(ip,env.IP_KEY),Proof:proof})
+  if(!res.ok)return deny(res.headers.get('Retry-After'))
+  return Response.json(await issue(env,now),{status:201,headers:cors})
+ }
+ if(!['GET','HEAD'].includes(req.method))return fail(405,'Method not allowed')
+ if(url.pathname==='/manifest.json')return catalog(req,ctx)
+ if(url.pathname==='/health')return Response.json({ok:true,delivery:'client',syncVerified:false},{headers})
+ const installation=url.pathname.startsWith('/discovery/')
+ const path=url.pathname.replace(/^\/(?:v1|discovery)\//,'/')
+ const m=/^\/(movie|tv)\/([1-9]\d{0,9})(?:\/([0-9]|[1-9]\d{1,3})\/([1-9]\d{0,3}))?$/.exec(path)
+ if(!m||(m[1]==='tv')!==!!m[3])return fail(404,'Not found')
+ if(!(await env.LOOKUPS.limit({key:ip})).success)return deny()
+ const user=await authenticate(req.headers.get('Authorization'),env,now)
+ if(!user||user.installation!==installation)return unauthorized()
+ if(!(await env.PER_KEY.limit({key:user.id})).success)return deny()
+ if(await revoked(env,user))return unauthorized()
+ const cache=caches.default,key=url.origin+path+'?schema=4',hit=await cache.match(key)
+ let response=hit
+ if(!response){
+  const fields={'Cold-Key':await ipKey(ip,env.IP_KEY),'Key-Id':user.id}
+  const res=await quota(env,'cold',fields)
+  if(!res.ok)return deny(res.headers.get('Retry-After'))
+  const [,type,tmdb,season,episode]=m
+  const sources=httpCandidates({tmdb,season,episode})
+  response=Response.json({type,tmdb,season,episode,delivery:'client',discoveryVersion:3,syncVerified:false,...sources[0],sources,edgeTrim:{mode:'auto',maxFraction:0.055}},{headers:{'Cache-Control':'public, max-age=31536000'}})
+  ctx.waitUntil(cache.put(key,response.clone()).catch(()=>{}))
+ }
+ const h=new Headers(response.headers)
+ for(const [name,value] of Object.entries(cors))h.set(name,value)
+ h.set('Cache-Control','private, max-age=86400')
+ h.set('Vary','Authorization')
+ h.set('X-Previews-Edge',hit?'HIT':'MISS')
+ return new Response(req.method==='HEAD'?null:response.body,{headers:h})
+}
+export default {async fetch(req,env,ctx){
+ try{return await handle(req,env,ctx)}
+ catch{return fail(503,'Service unavailable',{'Retry-After':'60'})}
+}}
+
+// Store only opaque revoked identifiers until the signed key expires.
+async function revoke(env,user,now){
+ await env.REVOKED.put(user.id,'1',{expiration:Math.max(now+120,user.expires)})
+}
+async function revoked(env,user){
+ return (await env.REVOKED.get(user.id,{cacheTtl:60}))!==null
 }

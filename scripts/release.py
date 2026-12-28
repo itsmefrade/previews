@@ -26,7 +26,7 @@ def archive(name, base, paths):
     return dest
 plugin = Path("jellyfin/plugin")
 jf = archive("Jellyfin", plugin, [plugin/"Previews.dll"])
-paths = [Path(p) for p in ["browser/package.json","browser/package-lock.json","scripts/edge-check.mjs","free/index.mjs","free/quota.mjs","free/public/demo.js","free/public/steel.webp","free/public/skyline.webp","free/wrangler.toml","free/README.md","free/public/index.html","free/public/_headers","README.md","Dockerfile",".dockerignore",".env.example","compose.yaml","compose.release.yaml","package.json","server.mjs","scripts/bench.mjs","jellyfin/README.md","jellyfin/prepare.mjs","jellyfin/local.mjs"]]
+paths = [Path(p) for p in ["browser/package.json","browser/package-lock.json","scripts/edge-check.mjs","free/index.mjs","free/keys.mjs","free/quota.mjs","free/public/demo.js","free/public/steel.webp","free/public/skyline.webp","free/wrangler.toml","free/README.md","free/public/index.html","free/public/_headers","README.md","Dockerfile",".dockerignore",".env.example","compose.yaml","compose.release.yaml","package.json","server.mjs","scripts/bench.mjs","jellyfin/README.md","jellyfin/prepare.mjs","jellyfin/local.mjs"]]
 for folder in ["lib","test","docs","edge","worker","browser"]:
     paths.extend(p for p in Path(folder).iterdir() if p.suffix in {".cjs",".mjs",".md",".toml",".svg"})
 provider = archive("Provider",Path("."), paths)

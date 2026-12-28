@@ -143,16 +143,16 @@ footer>a{font-weight:500}
 <li>Save <code>AIO_URL</code>, <code>AIO_UUID</code>, <code>AIO_PASSWORD</code> and a random <code>PROVIDER_KEY</code> of at least 32 characters in a private <code>.env</code> file. <a href="https://github.com/itsmefrade/previews#aiostreams">See example ↗</a></li>
 <li>Use your configuration password for automatic sign-in. If you use <code>AIO_TOKEN</code> alone, replace it when it expires.</li>
 <li>In that folder, run this command with Docker Compose installed.
-<div class="copy"><code id="compose">curl -fsSL https://raw.githubusercontent.com/itsmefrade/previews/v1.2.0/compose.release.yaml | docker compose -p previews -f - up -d</code><button type="button" data-copy="compose" aria-label="Copy Docker Compose command">Copy</button></div></li>
+<div class="copy"><code id="compose">curl -fsSL https://raw.githubusercontent.com/itsmefrade/previews/v1.3.0/compose.release.yaml | docker compose -p previews -f - up -d</code><button type="button" data-copy="compose" aria-label="Copy Docker Compose command">Copy</button></div></li>
 <li>Start playback through the AIOStreams Jellyfin API. Connect your player to <code>http://127.0.0.1:48361/now</code> on the same machine with <code>Authorization: Bearer &lt;PROVIDER_KEY&gt;</code>.</li>
 </ol>
 <p>Look for <code>syncVerified: true</code>. Your player must support preview timelines. Docker includes Node.js and FFmpeg.</p>
 </details>
 <details>
 <summary>Public API<span>Available now</span></summary>
-<p>Use a TMDB ID to look up preview sources. No account or installation is required.</p>
+<p>Jellyfin and AIOStreams register automatically. For custom apps, <a href="https://labs.irisflix.org/previews#start">generate a free key</a> and send <code>Authorization: Bearer YOUR_KEY</code>.</p>
 <ol>
-<li>For a movie, send <code>GET https://previews.frade.workers.dev/movie/278</code>. For an episode, use <code>GET /tv/1396/1/1</code> for season 1, episode 1.</li>
+<li>For a movie, send <code>GET https://previews.frade.workers.dev/v1/movie/278</code>. For an episode, use <code>GET /v1/tv/1396/1/1</code> for season 1, episode 1.</li>
 <li>Read <code>sources</code> in the JSON response. For an entry with a <code>vttUrl</code>, load the WebVTT file and display the image region specified by the cue at the selected time.</li>
 </ol>
 <p>The public API returns source locations. File matching runs locally.</p>
@@ -173,7 +173,7 @@ footer>a{font-weight:500}
 <article><h2>Privacy</h2><p>The public API takes a TMDB ID and episode numbers. Your player contacts image hosts directly, so they can see your IP. Self-hosting supports a proxy for image requests.</p></article>
 <article><h2>Compatibility</h2><p>The Jellyfin plugin adds native Trickplay previews. Self-hosted Previews can match the file playing in AIOStreams.</p></article>
 <article><h2>Other projects</h2><p><a href="https://github.com/itsmefrade/fraxengine" target="_blank" rel="noopener noreferrer">FraxEngine ↗</a><br>A browser media engine for Dolby Vision, HDR and lossless object audio in Chrome.</p></article>
-<footer><a href="https://github.com/itsmefrade/previews/releases/tag/v1.2.0">1.2.0 Previews</a><a href="#start">Get started ↑</a><a href="https://github.com/itsmefrade/previews">GitHub ↗</a><small class="credit">Source: <a href="https://mango.blender.org/sharing/">Tears of Steel</a> (CC) Blender Foundation | <a href="https://mango.blender.org/">mango.blender.org</a> · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a> · Frames sampled every 5 seconds.</small></footer>
+<footer><a href="https://github.com/itsmefrade/previews/releases/tag/v1.3.0">1.3.0 Previews</a><a href="#start">Get started ↑</a><a href="https://github.com/itsmefrade/previews">GitHub ↗</a><small class="credit">Source: <a href="https://mango.blender.org/sharing/">Tears of Steel</a> (CC) Blender Foundation | <a href="https://mango.blender.org/">mango.blender.org</a> · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a> · Frames sampled every 5 seconds.</small></footer>
 </section>
 </main>
 <script src="./demo.js" defer></script>

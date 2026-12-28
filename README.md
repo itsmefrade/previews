@@ -87,6 +87,8 @@ One local run per file against a separate AIOStreams instance. Times include ses
 
 Install Docker Compose on the machine that will run Previews. The image includes Node.js and FFmpeg.
 
+Hosted discovery registers automatically on the first lookup. The Compose volume keeps the installation key across container updates. The local provider still needs its own `PROVIDER_KEY`.
+
 **1. Create a private `.env` file** in an empty folder. Use your AIOStreams server origin without `/jellyfin`. Replace every placeholder and generate a separate provider key with `openssl rand -hex 32`.
 
 ```dotenv
@@ -101,7 +103,7 @@ Previews signs in again if the session expires. You can use `AIO_TOKEN` alone in
 **2. Start or update Previews** from that folder. [Review the Compose file](compose.release.yaml).
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/itsmefrade/previews/v1.2.0/compose.release.yaml | docker compose -p previews -f - up -d
+curl -fsSL https://raw.githubusercontent.com/itsmefrade/previews/v1.3.0/compose.release.yaml | docker compose -p previews -f - up -d
 ```
 
 **3. Start playback** through the AIOStreams Jellyfin API. On the same machine, set the shell variable `PROVIDER_KEY` to the value from your private file and request the timeline.

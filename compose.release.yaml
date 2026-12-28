@@ -1,6 +1,6 @@
 services:
   previews:
-    image: ghcr.io/itsmefrade/previews:v1.2.0
+    image: ghcr.io/itsmefrade/previews:v1.3.0
     environment:
       HOST: "0.0.0.0"
       PORT: "48361"
@@ -11,6 +11,8 @@ services:
       AIO_PASSWORD: ${AIO_PASSWORD:-}
       AIO_DEVICE_ID: ${AIO_DEVICE_ID:-}
       PROVIDER_KEY: ${PROVIDER_KEY:?Set PROVIDER_KEY in .env}
+    volumes:
+      - previews-state:/var/lib/previews
     ports:
       - "127.0.0.1:48361:48361"
     init: true
@@ -18,3 +20,6 @@ services:
     tmpfs:
       - /tmp
     restart: unless-stopped
+
+volumes:
+  previews-state:

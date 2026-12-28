@@ -33,12 +33,29 @@ export class Quota {
  async fetch(req){
   const now=Math.floor(Date.now()/1000)
   const reject=wait=>new Response(null,{status:429,headers:{'Retry-After':String(wait)}})
+  if(new URL(req.url).pathname==='/issue'){
+   const key='issue:'+req.headers.get('Client')
+   const proof='proof:'+req.headers.get('Proof')
+   if(this.read(proof).length)return reject(300)
+   const times=this.read(key).filter(t=>t>now-30*86400)
+   const wait=Math.max(0,(times.at(-2)??-Infinity)+86400-now,(times.at(-3)??-Infinity)+30*86400-now)
+   if(wait)return reject(wait)
+   this.write(proof,[now],now+600)
+   this.write(key,[...times,now],now+30*86400)
+   return new Response(null,{status:204})
+  }
   if(!this.take('all',now))return reject(60)
   const key=req.headers.get('Cold-Key')
   if(key){
    const {wait,recent}=check(this.read(key),now)
    if(wait)return reject(wait)
-   if(!this.take('cold',now))return reject(60)
+   const id=req.headers.get('Key-Id')
+   if(id){
+    const perKey=check(this.read('cold:'+id),now)
+    if(perKey.wait)return reject(perKey.wait)
+    if(!this.take('cold',now))return reject(60)
+    this.write('cold:'+id,[...perKey.recent,now],now+3600)
+   }else if(!this.take('cold',now))return reject(60)
    recent.push(now)
    this.write(key,recent,now+3600)
   }

@@ -20,3 +20,17 @@ class_name = "Quota"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Quota"]
+
+[[ratelimits]]
+name = "PER_KEY"
+namespace_id = "6303"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "KEY_OPS"
+namespace_id = "6304"
+simple = { limit = 10, period = 60 }
+
+[[kv_namespaces]]
+binding = "REVOKED"
+# Supply your own namespace ID before deploying.

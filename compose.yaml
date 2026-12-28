@@ -6,6 +6,8 @@ services:
       HOST: "0.0.0.0"
       PORT: "48361"
       IRIS_TILES_HEADLESS: "0"
+    volumes:
+      - previews-state:/var/lib/previews
     ports:
       - "127.0.0.1:48361:48361"
     init: true
@@ -13,3 +15,6 @@ services:
     tmpfs:
       - /tmp
     restart: unless-stopped
+
+volumes:
+  previews-state:

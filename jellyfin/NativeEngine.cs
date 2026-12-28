@@ -16,7 +16,7 @@ namespace Previews;
 
 internal record Prepared(string Source,int Width,int Height,int Count,int Interval,int Bandwidth,int Shift);
 internal record Grid(string Source,int W,int H,int Cols,int Rows,int Count,int Step,string Pattern);
-internal sealed class NativeEngine(string encoder,string work,CancellationToken ct)
+internal sealed class NativeEngine(string encoder,string work,CancellationToken ct,string dataPath)
 {
     static readonly HttpClient Client=new(new HttpClientHandler { AllowAutoRedirect=false,UseCookies=false })
         { Timeout=TimeSpan.FromSeconds(18),MaxResponseContentBufferSize=8_000_000 };
@@ -33,10 +33,46 @@ internal sealed class NativeEngine(string encoder,string work,CancellationToken 
             throw new InvalidDataException();
         return uri;
     }
-    async Task<byte[]> Get(Uri uri,int limit=2_000_000){
+    const string Hosted="https://previews.frade.workers.dev";
+    static readonly SemaphoreSlim Enrollment=new(1,1);
+    static bool Usable(string key){
+        var match=Regex.Match(key,@"\Ains_[A-Za-z0-9_-]{24}\.(\d{10})\.[A-Za-z0-9_-]{43}\z");
+        return match.Success && long.Parse(match.Groups[1].Value,CultureInfo.InvariantCulture)>DateTimeOffset.UtcNow.ToUnixTimeSeconds()+60;
+    }
+    async Task<string> InstallationKey(){
+        await Enrollment.WaitAsync(ct);
+        try{
+            var directory=Directory.CreateDirectory(Path.Combine(dataPath,"Previews"));
+            var file=Path.Combine(directory.FullName,"discovery.key");
+            if(File.Exists(file)){
+                var existing=await File.ReadAllTextAsync(file,ct);
+                if(Usable(existing))return existing;
+            }
+            using var response=await Client.PostAsync(Hosted+"/install/jellyfin",null,ct);
+            response.EnsureSuccessStatusCode();
+            using var json=JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(ct));
+            var key=json.RootElement.GetProperty("key").GetString()!;
+            if(!Usable(key))throw new InvalidDataException();
+            var temp=file+"."+Guid.NewGuid().ToString("N");
+            try{
+                var options=new FileStreamOptions{Mode=FileMode.CreateNew,Access=FileAccess.Write};
+                if(!OperatingSystem.IsWindows())options.UnixCreateMode=UnixFileMode.UserRead|UnixFileMode.UserWrite;
+                await using(var stream=new FileStream(temp,options))
+                    await stream.WriteAsync(Encoding.UTF8.GetBytes(key),ct);
+                File.Move(temp,file,true);
+            }finally{File.Delete(temp);}
+            return key;
+        }finally{Enrollment.Release();}
+    }
+    async Task<byte[]> Get(Uri uri,int limit=2_000_000,string? installation=null){
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(18));
-        using var r=await Client.GetAsync(uri,HttpCompletionOption.ResponseHeadersRead,timeout.Token);
+        using var request=new HttpRequestMessage(HttpMethod.Get,uri);
+        if(installation!=null){
+            if(!uri.AbsoluteUri.StartsWith(Hosted+"/discovery/",StringComparison.Ordinal))throw new InvalidDataException();
+            request.Headers.Authorization=new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer",installation);
+        }
+        using var r=await Client.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,timeout.Token);
         r.EnsureSuccessStatusCode();
         if(r.Content.Headers.ContentLength>limit)throw new InvalidDataException();
         using var stream=await r.Content.ReadAsStreamAsync(timeout.Token);
@@ -120,10 +156,12 @@ internal sealed class NativeEngine(string encoder,string work,CancellationToken 
             id=m.GetProperty("moviedb_id").ToString();
         }
         if(id==null||!Regex.IsMatch(id,"^[1-9][0-9]{0,9}$"))return null;
-        var origin=new Uri(Environment.GetEnvironmentVariable("PREVIEWS_URL")??"https://previews.frade.workers.dev");
+        var origin=new Uri(Environment.GetEnvironmentVariable("PREVIEWS_URL")??Hosted);
         if(origin.UserInfo!=""||origin.Scheme!="https"&&!(origin.Scheme=="http"&&origin.Host=="127.0.0.1"))throw new InvalidDataException();
         string path=season.HasValue?$"/tv/{id}/{season}/{episode}":$"/movie/{id}";
-        using var doc=JsonDocument.Parse(await Get(new Uri(origin,path),32000));
+        var hosted=origin.GetLeftPart(UriPartial.Authority)==Hosted;
+        var key=hosted?await InstallationKey():null;
+        using var doc=JsonDocument.Parse(await Get(new Uri(origin,hosted?"/discovery"+path:path),32000,key));
         var root=doc.RootElement;
         if(!root.TryGetProperty("sources",out var sources)){
             var name=root.GetProperty("source").GetString()!;

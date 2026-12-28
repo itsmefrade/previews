@@ -37,7 +37,7 @@ public sealed class Plugin(IApplicationPaths paths, IXmlSerializer serializer)
     public override string Description => "Import verified preview sheets for local files missing Trickplay.";
 }
 
-public sealed class ImportTask(IMediaEncoder encoder, ILibraryManager library, ITrickplayManager manager, ILogger<ImportTask> logger) : IScheduledTask {
+public sealed class ImportTask(IApplicationPaths paths, IMediaEncoder encoder, ILibraryManager library, ITrickplayManager manager, ILogger<ImportTask> logger) : IScheduledTask {
     public string Name => "Previews · Import missing previews";
     public string Description => "Match preview images against local video frames. Existing Trickplay is preserved.";
     public string Key => "PreviewsImport";
@@ -70,7 +70,7 @@ public sealed class ImportTask(IMediaEncoder encoder, ILibraryManager library, I
         try{
             using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromMinutes(3));
-            var engine=new NativeEngine(encoder.EncoderPath,work,timeout.Token);
+            var engine=new NativeEngine(encoder.EncoderPath,work,timeout.Token,paths.DataPath);
             var result=await engine.Prepare(v.Path,TimeSpan.FromTicks(v.RunTimeTicks!.Value).TotalSeconds,
                 tmdb,imdb,ep?.ParentIndexNumber,ep?.IndexNumber);
             if(result==null){logger.LogInformation("Previews {Id} unavailable or unverified",v.Id);return;}
