@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>Previews · Seek previews</title>
+<meta name="description" content="See the scene before you seek.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:#eeeef0;font:16px/1.58 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.hero{display:grid;place-content:center;justify-items:center;text-align:center;min-height:100svh;padding:60px 0 10svh}
+.scene{width:min(88vw,550px);position:relative;aspect-ratio:440/178;margin:0 auto 20px;user-select:none;isolation:isolate}
+canvas{position:absolute;top:6%;left:50%;width:46%;height:auto;border-radius:6%/10.67%;translate:-50% 0;pointer-events:none}
+.side{width:38%;top:10%;opacity:.56;filter:saturate(.95) brightness(.85)}
+.left{left:37%;rotate:-9deg}.right{left:63%;rotate:9deg}
+#frame{box-shadow:0 8px 26px #0008}
+.rail{position:absolute;top:88%;left:0;width:100%;transform:translateY(-50%)}
+.rail{height:2px;background:linear-gradient(90deg,transparent,#eee 36%,#eee 50%,#444 50%,transparent)}
+.rail:before{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#f5f5f5;width:12px;height:12px;border-radius:100%}
+h1{font-size:clamp(46px,7vw,74px);font-weight:600;letter-spacing:-.063em;line-height:1.07;margin:0}
+p{margin:0;color:#aaa9ae;text-wrap:pretty;letter-spacing:-.015em}
+.hero p{margin-top:12px;font-size:clamp(15px,2vw,19px);max-width:92vw;text-wrap:balance}
+.details{width:min(88%,700px);margin:auto;padding-bottom:12vh}
+article,footer{padding:32px 0;display:grid;grid-template-columns:29% minmax(0,1fr);border-top:1px solid #222}
+h2{font-size:17px;letter-spacing:-.025em;font-weight:550;line-height:1.5;margin:0}
+table{border-collapse:collapse;width:100%;font-size:15px;text-align:right;font-variant-numeric:tabular-nums}
+th,td{padding:7px 0;font-weight:400}thead th{color:#a3a3a9;font-size:13px;padding-top:2px}th:first-child{text-align:left}tbody tr{border-top:1px solid #202020}
+small{display:block;color:#98989f;font-size:13px;line-height:1.5;margin-top:10px}
+b{color:#dfdfe2;font-weight:500}
+p+p{margin-top:10px}
+footer{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:16px;font-size:15px;color:#999;text-align:center}
+.credit{flex-basis:100%;margin:0;text-wrap:balance}
+.credit a{white-space:nowrap}
+a{color:#ffd2a2;text-decoration:none}a:hover{text-decoration:underline}
+@media(max-width:620px){article{grid-template-columns:1fr;gap:9px;padding:24px 0}.hero{min-height:100svh}.scene{width:94vw}.details{width:87%}h2{font-size:18px}.rail:before{width:10px;height:10px}}
+@media(prefers-reduced-motion:no-preference){
+@supports(animation-timeline:view()){
+article{animation:grow linear both;animation-timeline:view();animation-range:entry 0% cover 38%;transform-origin:50% 20%}
+@keyframes grow{from{transform:scale(.88);opacity:.63}to{transform:scale(1);opacity:1}}}}
+ .film{height:130vh;height:130dvh;position:relative;view-timeline-name:--film}
+.stage{position:sticky;top:0;height:100vh;height:100dvh;overflow:hidden;isolation:isolate;color:white}
+.backdrop,.stage:after{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.backdrop{inset:-4%;background:#191410 url("./skyline.webp") 57% center/cover no-repeat;filter:blur(clamp(4px,.5vw,9px))}
+.stage:after{content:"";background:linear-gradient(#000 0%,#0009 28%,#0004 52%,#000a 77%,#000 100%),radial-gradient(ellipse at center,transparent 10%,#0004)}
+.film header{position:absolute;top:30%;left:0;width:100%;padding:0 5%;transform:translateY(-50%);text-align:center;text-shadow:0 2px 24px #0007}
+.film h2{font-size:clamp(36px,min(6vw,9vh),86px);line-height:1.1;letter-spacing:-.055em;font-weight:550}
+.film p{color:#fffe;margin:12px auto 0;font-size:clamp(14px,1.4vw,18px);text-wrap:balance}
+.controls{position:absolute;left:50%;bottom:max(12%,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(84%,1100px);font-variant-numeric:tabular-nums}
+.meta{display:flex;justify-content:space-between;font-size:14px;color:#ddd}
+.bubble{position:absolute;bottom:calc(100% + 3px);width:min(246px,48vw,42vh);pointer-events:none;text-align:center;opacity:0;visibility:hidden;transform:translateY(5px);transition:opacity .12s,transform .12s}
+.bubble.open{visibility:visible;opacity:1;transform:none}
+.still{width:100%;aspect-ratio:56/25;background:#151515 center/1400% 1100% no-repeat;border-radius:9px;box-shadow:0 6px 25px #0007}
+#cue{display:inline-block;margin-top:6px;font-size:14px;font-weight:550;line-height:1.4;text-shadow:0 1px 6px #000}
+.film input{appearance:none;background:transparent;width:100%;height:44px;margin:0;display:block;cursor:pointer;touch-action:pan-y;--progress:44.96%}
+@media(prefers-reduced-motion:no-preference){
+ @supports(animation-timeline:view()){
+ .backdrop{animation:reveal linear both;animation-timeline:--film;animation-range:entry 0% exit 100%}
+ @keyframes reveal{0%{opacity:0;transform:scale(.83)}43%{opacity:1;transform:scale(1)}57%{opacity:1;transform:scale(1.04)}100%{opacity:0;transform:scale(1.14)}}
+ }}
+@media(prefers-reduced-motion:reduce){.film{height:100dvh}.bubble{transition:none}}
+@media(max-height:540px){.film header{top:24%}.controls{bottom:5%}.bubble{width:min(38vw,38vh)}.film p{margin-top:4px}.stage:has(.open) header{opacity:.15}}
+@media(orientation:portrait){.backdrop{background-position:33% center}}
+.details{padding-top:10svh}
+.film input::-webkit-slider-runnable-track{height:4px;border-radius:6px;background:linear-gradient(to right,#ffd2a2 var(--progress),#ffffff47 var(--progress))}
+.film input::-moz-range-track{height:4px;border-radius:6px;background:linear-gradient(to right,#ffd2a2 var(--progress),#ffffff47 var(--progress))}
+.film input::-webkit-slider-thumb{appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:white}
+.film input::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:white}
+.film input:focus-visible{outline:1px solid #ffd2a2;outline-offset:3px}
+.meta output{color:#eee}
+.film p{text-wrap:balance}
+#start{border-top:1px solid #222;padding:48px 0 50px;scroll-margin-top:8vh}
+#start h2{text-align:center;font-size:clamp(30px,4vw,42px);letter-spacing:-.05em}
+#start>p{text-align:center;text-wrap:balance;font-size:15px;margin:6px auto 28px;max-width:470px}
+#start details{border-bottom:1px solid #242424}
+#start summary{display:flex;align-items:center;cursor:pointer;list-style:none;padding:18px 0;font-weight:500;gap:12px}
+#start summary::-webkit-details-marker{display:none}
+#start summary:after{content:"+";color:#ffd2a2;font-size:22px;line-height:1}
+#start details[open] summary:after{content:"−"}
+#start summary:hover{color:#ffd2a2}
+#start summary span{margin-left:auto;font-size:13px;color:#aaa9ae;font-weight:400;text-align:right}
+#start ol{padding:0 0 12px 22px;margin:0}
+#start li{padding:0 0 12px 6px;color:#bfbfc4;overflow-wrap:anywhere}
+#start li::marker{color:#ffd2a2}
+#start code{font: .89em/1.5 ui-monospace,monospace;color:#f6dfca}
+#start details p{margin-bottom:20px;font-size:15px}
+footer{padding-top:0;border:0}
+footer>a{font-weight:500}
+</style>
+</head>
+<body>
+<main>
+<section class="hero" aria-label="Previews">
+<div class="scene">
+<canvas class="side left" width="480" height="270" aria-hidden="true"></canvas>
+<canvas class="side right" width="480" height="270" aria-hidden="true"></canvas>
+<canvas id="frame" width="640" height="360" aria-hidden="true"></canvas>
+<div class="rail"></div>
+</div>
+<h1>Previews</h1>
+<p>See the scene before you seek.</p>
+</section>
+<section class="film" aria-label="Film preview demo">
+<div class="stage">
+<div class="backdrop" aria-hidden="true"></div>
+<header><h2>Tears of Steel</h2><p id="hint">Explore the timeline to preview a scene.</p></header>
+<div class="controls">
+<div class="bubble" aria-hidden="true"><div class="still"></div><span id="cue"></span></div>
+<input type="range" id="seek" min="0" max="734" value="330" aria-label="Preview Tears of Steel" aria-describedby="hint">
+<div class="meta"><output for="seek" id="position">05:30</output><span>12:14</span></div>
+</div>
+</div>
+</section>
+<section class="details" aria-label="About Previews">
+<section id="start" aria-labelledby="start-title">
+<h2 id="start-title">Get started</h2>
+<p>Choose your setup or read the <a href="https://github.com/itsmefrade/previews#quick-start">guide on GitHub ↗</a>.</p>
+<details open>
+<summary>Jellyfin<span>Native Trickplay</span></summary>
+<ol>
+<li>On your Jellyfin 10.11.11 server, install Node.js 22.16 or later and FFmpeg.</li>
+<li>Stop Jellyfin and extract <a href="https://github.com/itsmefrade/previews/releases/latest/download/Previews-Jellyfin.zip">Previews-Jellyfin.zip</a> into <code>plugins/BttrPlay/</code> inside the Jellyfin data directory.</li>
+<li>For hosted lookups, set <code>PREVIEWS_URL=https://previews.frade.workers.dev</code> in the Jellyfin service environment. The public build uses this service by default.</li>
+<li>Restart Jellyfin. In <b>Dashboard → Scheduled Tasks</b>, run <b>Previews · Import missing previews</b>. Existing Trickplay images are preserved.</li>
+</ol>
+</details>
+<details>
+<summary>AIOStreams<span>Self-hosted sync</span></summary>
+<ol>
+<li>Extract <a href="https://github.com/itsmefrade/previews/releases/latest/download/Previews-Provider.zip">Previews-Provider.zip</a> on a machine with Docker Compose. Copy <code>.env.example</code> to <code>.env</code> and set <code>PROVIDER_KEY</code> to a private random key of at least 32 characters.</li>
+<li>Set <code>AIO_URL</code> to your AIOStreams server origin and add <code>AIO_TOKEN</code> or both <code>AIO_UUID</code> and <code>AIO_PASSWORD</code>. Keep these credentials private.</li>
+<li>Run <code>docker compose up -d --build</code> in the extracted folder. Start playback in AIOStreams.</li>
+<li>On the same machine, request <code>http://127.0.0.1:48361/now</code> with <code>Authorization: Bearer &lt;PROVIDER_KEY&gt;</code> and pass the returned timeline to a compatible player.</li>
+</ol>
+<p>Your player needs to display timeline images. Installing a manifest alone won’t add a preview to the seek bar.</p>
+</details>
+<details>
+<summary>Public API<span>Available now</span></summary>
+<p>Use a TMDB ID to look up preview sources. No account or installation is required.</p>
+<ol>
+<li>For a movie, send <code>GET https://previews.frade.workers.dev/movie/278</code>. For an episode, use <code>GET /tv/1396/1/1</code> for season 1, episode 1.</li>
+<li>Read <code>sources</code> in the JSON response. For an entry with a <code>vttUrl</code>, load the WebVTT file and display the image region specified by the cue at the selected time.</li>
+</ol>
+<p>The public API returns source locations. File matching runs locally.</p>
+</details>
+</section>
+<article><h2>How it works</h2><div><p>Previews looks up a movie or episode across multiple sources. The self-hosted service checks the available timelines and selects a usable set of frames.</p>
+<p>To check timing, it compares scenes from both halves of your file. If the first check is inconclusive, it samples four frames per scene. At least four scenes must agree before the timeline shifts.</p></div></article>
+<article><h2>Speed</h2><div>
+<table aria-label="Public API lookup times"><thead><tr><th>Title</th><th>First lookup</th><th>Cached</th></tr></thead>
+<tbody><tr><th>Movie</th><td>89–184 ms</td><td>93–129 ms</td></tr><tr><th>TV episode</th><td>105–143 ms</td><td>79–96 ms</td></tr></tbody></table>
+<small>12 requests to the public API. Times include network latency and exclude image transfer and sync.</small>
+</div></article>
+<article><h2>Sources</h2><div>
+<p><b>Public API</b><br>Mercury, Venus, Earth, Mars and Jupiter.</p>
+<p><b>Self-hosted</b><br>Mercury, Venus, Earth and Mars work with hosted discovery. Jupiter, Saturn, Uranus, Neptune and Pluto need operator configuration.</p>
+<small>These names match the API’s <code>source</code> field. Coverage varies by title.</small>
+</div></article>
+<article><h2>Privacy</h2><p>The public API takes a TMDB ID and episode numbers. Your player contacts image hosts directly, so they can see your IP. Self-hosting supports a proxy for image requests.</p></article>
+<article><h2>Compatibility</h2><p>The Jellyfin plugin adds native Trickplay previews. Self-hosted Previews can match the file playing in AIOStreams.</p></article>
+<footer><a href="#start">Get started ↑</a><small class="credit">Source: <a href="https://mango.blender.org/sharing/">Tears of Steel</a> (CC) Blender Foundation | <a href="https://mango.blender.org/">mango.blender.org</a> · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a> · Frames sampled every 5 seconds.</small></footer>
+</section>
+</main>
+<script src="./demo.js" defer></script>
+</body></html>

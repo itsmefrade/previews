@@ -1,0 +1,12 @@
+.env
+*.log
+node_modules
+.dev.vars
+jellyfin/plugin/
+jellyfin/.build/
+.DS_Store
+
+.build/
+dist/
+.wrangler/
+local-streams.json

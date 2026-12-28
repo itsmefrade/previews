@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="194" viewBox="0 0 960 194" role="img" aria-labelledby="title desc">
+  <title id="title">Previews</title>
+  <desc id="desc">An illustrated video timeline with a mountain landscape at 02:05.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".3"><stop stop-color="#0A0A0A"/><stop offset="1" stop-color="#171717"/></linearGradient>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#242424"/><stop offset=".62" stop-color="#A7A7A7"/><stop offset="1" stop-color="#F5F5F5"/></linearGradient>
+    <clipPath id="frame"><rect x="563" y="18" width="176" height="99" rx="9"/></clipPath>
+    <pattern id="ticks" width="24" height="10" patternUnits="userSpaceOnUse"><path d="M0 0v6" stroke="#A7A7A7" stroke-width="2"/></pattern>
+  </defs>
+  <rect width="960" height="194" rx="16" fill="url(#bg)"/>
+  <g font-family="Inter, -apple-system, Helvetica, Arial, sans-serif">
+    <text x="40" y="76" font-size="52" letter-spacing="-2" font-weight="700" fill="#F5F5F5">Previews</text>
+    <text x="43" y="110" font-size="19" fill="#C1C1C1">Timeline thumbnails for movies and TV</text>
+    <g clip-path="url(#frame)">
+      <rect x="563" y="18" width="176" height="99" fill="url(#sky)"/>
+      <circle cx="670" cy="67" r="21" fill="#FF8548"/>
+      <path fill="#23B759" d="M560 84l34-25 9 7 19-14 21 17 12-3 10 8 32-23 48 25v48H560z"/>
+      <path fill="#156D38" d="M560 60l52 24 25-11 37 19 33-26 36-17v72H560z"/>
+      <path fill="#113A24" d="M560 75l66 11 44 16 41-21 30-8v50H560z"/>
+      <path fill="#0A0A0A" d="M560 88l49 13 21-3 36 11 28-5 48-20v39H560z"/>
+    </g>
+    <rect x="563" y="18" width="176" height="99" rx="9" fill="none" stroke="#fff" stroke-opacity=".35"/>
+    <text x="651" y="138" text-anchor="middle" font-family="monospace" font-size="15" fill="#F5F5F5">02:05</text>
+  </g>
+  <path stroke="#474747" stroke-width="5" stroke-linecap="round" d="M44 154H916"/>
+  <path stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" d="M44 154H651"/>
+  <circle cx="651" cy="154" r="8" fill="#FFFFFF" stroke="#171717" stroke-width="3"/>
+  <rect x="44" y="170" width="872" height="7" fill="url(#ticks)" opacity=".5"/>
+</svg>

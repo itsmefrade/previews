@@ -1,0 +1,101 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Dry run version
+        default: v1.0.0
+        required: true
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check source for secrets
+        run: |
+          tool="$RUNNER_TEMP/gitleaks"
+          mkdir -p "$tool"
+          curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o "$tool/tool.tar.gz"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $tool/tool.tar.gz" | sha256sum -c -
+          tar -C "$tool" -xzf "$tool/tool.tar.gz" gitleaks
+          "$tool/gitleaks" dir . --redact
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+      - name: Install FFmpeg and test
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          npm test
+      - name: Validate Cloudflare bundles
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          npm ci --prefix browser
+          for target in edge worker browser; do
+            (cd "$target" && ../browser/node_modules/.bin/wrangler deploy --dry-run --outdir "$RUNNER_TEMP/bundle-$target")
+          done
+      - name: Compile and package
+        env:
+          TAG: ${{ inputs.version || github.ref_name }}
+          JELLYFIN_DIR: ${{ runner.temp }}/jellyfin
+        run: |
+          container=$(docker create jellyfin/jellyfin:10.11.11)
+          trap 'docker rm "$container"' EXIT
+          docker cp "$container":/jellyfin "$JELLYFIN_DIR"
+          export DOTNET_ROOT="$(dirname "$(readlink -f "$(command -v dotnet)")")"
+          python3 scripts/release.py "$TAG"
+          (cd dist && sha256sum -c checksums.txt)
+          "$RUNNER_TEMP/gitleaks/gitleaks" dir dist --redact --max-archive-depth 2
+          docker build -t previews:test .
+          docker run --rm previews:test node --input-type=module -e "import {service} from './server.mjs'; service({PREVIEWS_MODE:'public'})"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: dist/*
+          if-no-files-found: error
+  publish:
+    if: github.event_name == 'push' && github.repository == 'itsmefrade/previews'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: dist
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ghcr.io/itsmefrade/previews:${{ github.ref_name }}
+            ghcr.io/itsmefrade/previews:latest
+      - name: Publish packages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          (cd dist && sha256sum -c checksums.txt)
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes

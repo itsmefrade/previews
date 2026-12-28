@@ -1,0 +1,22 @@
+name = "previews"
+main = "index.mjs"
+compatibility_date = "2026-01-01"
+workers_dev = true
+preview_urls = false
+[assets]
+directory = "./public"
+binding = "ASSETS"
+html_handling = "auto-trailing-slash"
+
+[[ratelimits]]
+name = "LOOKUPS"
+namespace_id = "6301"
+simple = { limit = 60, period = 60 }
+
+[[durable_objects.bindings]]
+name = "QUOTA"
+class_name = "Quota"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Quota"]

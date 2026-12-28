@@ -1,0 +1,15 @@
+services:
+  provider:
+    build: .
+    env_file: .env
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "48361"
+      IRIS_TILES_HEADLESS: "0"
+    ports:
+      - "127.0.0.1:48361:48361"
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    restart: unless-stopped

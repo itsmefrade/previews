@@ -1,0 +1,13 @@
+name = "previews-browser"
+main = "index.mjs"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[browser]
+binding = "BROWSER"
+
+[[ratelimits]]
+name = "STARTS"
+namespace_id = "6203"
+simple = { limit = 3, period = 60 }

@@ -1,0 +1,14 @@
+name = "previews"
+main = "index.mjs"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+[[ratelimits]]
+name = "LOOKUPS"
+namespace_id = "6201"
+simple = { limit = 300, period = 60 }
+
+[[ratelimits]]
+name = "ASSETS"
+namespace_id = "6202"
+simple = { limit = 1800, period = 60 }
