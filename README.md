@@ -65,13 +65,42 @@ Run `node scripts/bench.mjs` to reproduce with TMDB 259909 S02E09 and 969681. Co
 
 ## AIOStreams
 
-File matching runs on your private instance. For Docker Compose, create a private `.env` in an empty directory. Set `AIO_URL` to your reachable HTTPS server origin, `AIO_TOKEN` to a session token and `PROVIDER_KEY` to a unique secret generated with `openssl rand -hex 32`. Never commit this file.
+| Playback test | First verified timeline | Repeat request | Offset |
+| --- | ---: | ---: | ---: |
+| Breaking Bad S01E01 | 5.6 s | 417 ms | +5 s |
+| Whiplash | 9.1 s | 427 ms | +5 s |
+| The Shawshank Redemption (8.53 GB) | 7.4 s | 589 ms | +4 s |
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/itsmefrade/previews/v1.1.1/compose.release.yaml | docker compose -p previews -f - up -d
+One local run per file against a separate AIOStreams instance. Times include session lookup and exclude player startup. Source: Mercury. Network speed and file availability affect results.
+
+### Docker Compose
+
+Install Docker Compose on the machine that will run Previews. The image includes Node.js and FFmpeg.
+
+**1. Create a private `.env` file** in an empty folder. Use your AIOStreams server origin without `/jellyfin`. Replace every placeholder and generate a separate provider key with `openssl rand -hex 32`.
+
+```dotenv
+AIO_URL=https://your-aiostreams.example
+AIO_UUID=your-configuration-uuid
+AIO_PASSWORD='your-configuration-password'
+PROVIDER_KEY=your-random-provider-key
 ```
 
-Start playback and request `http://127.0.0.1:48361/now` with the header `Authorization: Bearer <PROVIDER_KEY>`. The service binds to loopback. Your player must support preview timelines. [Review the Compose file](compose.release.yaml).
+Previews signs in again if the session expires. You can use `AIO_TOKEN` alone instead of the UUID and password, but you’ll need to replace expired tokens yourself. The encrypted value in a Stremio manifest cannot be used as a password. Keep the file out of Git.
+
+**2. Start or update Previews** from that folder. [Review the Compose file](compose.release.yaml).
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/itsmefrade/previews/v1.2.0/compose.release.yaml | docker compose -p previews -f - up -d
+```
+
+**3. Start playback** through the AIOStreams Jellyfin API. On the same machine, set the shell variable `PROVIDER_KEY` to the value from your private file and request the timeline.
+
+```sh
+curl -H "Authorization: Bearer ${PROVIDER_KEY}" http://127.0.0.1:48361/now
+```
+
+Look for `syncVerified: true`. The returned `offsetMs` is already applied to the timeline. The player must support preview timelines. Set `AIO_DEVICE_ID` if more than one device is playing.
 
 ### Running from source
 
@@ -105,7 +134,7 @@ When the player sends the filename and size, Previews looks up the matching stre
 
 ## How sync works
 
-Previews reads short sections of the selected video and compares frames from both halves. It applies a constant shift when at least four matches agree.
+Previews reads short sections of the selected video in parallel and compares frames from both halves. For 10-second previews, it checks half-second intervals near the middle of each cue first. It applies a constant shift when at least four matches agree.
 
 If a scene appears at **01:00** in the previews and **01:05** in your file, the response reports `offsetMs: 5000`. The timestamps already include those five seconds.
 

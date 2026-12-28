@@ -1,12 +1,14 @@
 services:
   previews:
-    image: ghcr.io/itsmefrade/previews:v1.1.1
+    image: ghcr.io/itsmefrade/previews:v1.2.0
     environment:
       HOST: "0.0.0.0"
       PORT: "48361"
       IRIS_TILES_HEADLESS: "0"
       AIO_URL: ${AIO_URL:?Set AIO_URL in .env}
-      AIO_TOKEN: ${AIO_TOKEN:?Set AIO_TOKEN in .env}
+      AIO_TOKEN: ${AIO_TOKEN:-}
+      AIO_UUID: ${AIO_UUID:-}
+      AIO_PASSWORD: ${AIO_PASSWORD:-}
       AIO_DEVICE_ID: ${AIO_DEVICE_ID:-}
       PROVIDER_KEY: ${PROVIDER_KEY:?Set PROVIDER_KEY in .env}
     ports:

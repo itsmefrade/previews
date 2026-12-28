@@ -67,10 +67,13 @@ export function service(config=process.env,provider=providerFor(config.PREVIEWS_
   requireThat(jobs.size<3,429,'busy')
   const job=(async()=>{
    const signal=AbortSignal.timeout(180000)
-   const t=await provider(title,signal,{headless:!shared&&config.IRIS_TILES_HEADLESS!=='0'})
-   let sync
-   if(version)try{sync=await align(t,version,sessions.origin,signal)}
-   catch(e){throw e instanceof Fault?e:new Fault(422,'sync_unavailable')}
+   const timeline=provider(title,signal,{headless:!shared&&config.IRIS_TILES_HEADLESS!=='0'})
+   const verification=version?align(timeline,version,sessions.origin,signal).catch(e=>{
+    if(e instanceof Fault)throw e
+    if(e.signal||e.name==='TimeoutError')throw new Fault(504,'sync_timeout')
+    throw new Fault(502,'media_unavailable')
+   }):undefined
+   const [t,sync]=await Promise.all([timeline,verification])
    const result=await render(t,sync,signal)
    const r={...result,path,id:shared?publicVersion(path,result):randomUUID(),expires:Date.now()+(shared?86400000:3600000),documents:new Map(),size:result.frames.reduce((n,p)=>n+p.length,0)+result.sprite.length+result.tiles.reduce((n,p)=>n+p.length,0)}
    requireThat(r.size<=126*1024*1024,413,"preview_too_large")
