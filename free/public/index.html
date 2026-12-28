@@ -140,7 +140,7 @@ footer>a{font-weight:500}
 <ol>
 <li>Create a private <code>.env</code> file with <code>AIO_URL</code>, <code>AIO_TOKEN</code> and a random <code>PROVIDER_KEY</code> of at least 32 characters. <a href="https://github.com/itsmefrade/previews#aiostreams">Setup guide ↗</a></li>
 <li>In that folder, run this command with Docker Compose installed.
-<div class="copy"><code id="compose">curl -fsSL https://raw.githubusercontent.com/itsmefrade/previews/v1.1.0/compose.release.yaml | docker compose -p previews -f - up -d</code><button type="button" data-copy="compose" aria-label="Copy Docker Compose command">Copy</button></div></li>
+<div class="copy"><code id="compose">curl -fsSL https://raw.githubusercontent.com/itsmefrade/previews/v1.1.1/compose.release.yaml | docker compose -p previews -f - up -d</code><button type="button" data-copy="compose" aria-label="Copy Docker Compose command">Copy</button></div></li>
 <li>Start playback. Connect your player to <code>http://127.0.0.1:48361/now</code> on the same machine with <code>Authorization: Bearer &lt;PROVIDER_KEY&gt;</code>.</li>
 </ol>
 <p>Your player must support preview timelines. The manifest alone cannot add a seek bar to a player.</p>

@@ -100,7 +100,7 @@ test('catalog validates release identity, caches GET and serves HEAD',async t=>{
  const cache=new Map()
  globalThis.caches={default:{match:async k=>cache.get(k)?.clone(),put:async(k,v)=>cache.set(k,v)}}
  const item={guid:'4a07bf59-78b8-4ee0-be44-3fb2908db9b8',name:'Previews',
-  versions:[{version:'1.1.0.0',checksum:'f'.repeat(32),sourceUrl:'https://invalid.example/example.zip'}]}
+  versions:[{version:'1.1.1.0',checksum:'f'.repeat(32),sourceUrl:'https://invalid.example/example.zip'}]}
  let n=0
  globalThis.fetch=async url=>{
   n++
@@ -110,7 +110,7 @@ test('catalog validates release identity, caches GET and serves HEAD',async t=>{
  const call=(method='GET',suffix='')=>worker.fetch(new Request('https://local.example/manifest.json'+suffix,{method}),{},{waitUntil:()=>{}})
  assert.equal((await call('GET','?url=other')).status,404)
  assert.equal((await call()).status,503)
- item.versions[0].sourceUrl='https://github.com/itsmefrade/previews/releases/download/v1.1.0/Previews-Jellyfin.zip'
+ item.versions[0].sourceUrl='https://github.com/itsmefrade/previews/releases/download/v1.1.1/Previews-Jellyfin.zip'
  assert.deepEqual(await(await call()).json(),[item])
  assert.equal(await (await call('HEAD')).text(),'')
  assert.equal(n,2)

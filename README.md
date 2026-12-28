@@ -68,7 +68,7 @@ Run `node scripts/bench.mjs` to reproduce with TMDB 259909 S02E09 and 969681. Co
 File matching runs on your private instance. For Docker Compose, create a private `.env` in an empty directory. Set `AIO_URL` to your reachable HTTPS server origin, `AIO_TOKEN` to a session token and `PROVIDER_KEY` to a unique secret generated with `openssl rand -hex 32`. Never commit this file.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/itsmefrade/previews/v1.1.0/compose.release.yaml | docker compose -p previews -f - up -d
+curl -fsSL https://raw.githubusercontent.com/itsmefrade/previews/v1.1.1/compose.release.yaml | docker compose -p previews -f - up -d
 ```
 
 Start playback and request `http://127.0.0.1:48361/now` with the header `Authorization: Bearer <PROVIDER_KEY>`. The service binds to loopback. Your player must support preview timelines. [Review the Compose file](compose.release.yaml).

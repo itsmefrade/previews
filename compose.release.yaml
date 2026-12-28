@@ -1,6 +1,6 @@
 services:
   previews:
-    image: ghcr.io/itsmefrade/previews:v1.1.0
+    image: ghcr.io/itsmefrade/previews:v1.1.1
     environment:
       HOST: "0.0.0.0"
       PORT: "48361"

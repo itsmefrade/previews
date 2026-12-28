@@ -5,7 +5,7 @@ J="${JELLYFIN_DIR:-/Applications/Jellyfin.app/Contents/MacOS}"
 D="${DOTNET_ROOT:?Set DOTNET_ROOT to the .NET 9 SDK directory}"
 export DOTNET_CLI_HOME="$PWD/.build" DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1
 refs=()
-for dll in "$J"/*.dll;do case "$dll" in *System.*|*Microsoft.Extensions.DependencyInjection*|*Microsoft.Extensions.Logging*|*MediaBrowser.*|*Jellyfin.*|*netstandard.dll|*mscorlib.dll)refs+=("-r:$dll");;esac;done
+for dll in "$J"/*.dll;do case "${dll##*/}" in System.*|Microsoft.*|MediaBrowser.*|Jellyfin.*|netstandard.dll|mscorlib.dll)refs+=("-r:$dll");;esac;done
 mkdir -p plugin
 mkdir -p .build
 version="${1:-0.1.0.0}"
