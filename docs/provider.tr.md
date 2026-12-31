@@ -4,7 +4,7 @@
 
 ## Başlatma
 
-Node.js 22.16 veya üzeri, ffmpeg ve ffprobe PATH üzerinde olmalı. npm paketi gerekmiyor.
+Node.js 22.16 veya üzeri, ffmpeg ve ffprobe PATH üzerinde olmalı. npm paketleri isteğe bağlı. `npm ci` tek kare görselleri 2 kat büyüten onnxruntime-node paketini kurar. PREVIEWS_UPSCALE=0 büyütmeyi kapatır. X-Preview-Upscaled başlığı 1 ise görsel büyütülmüştür.
 
 ```sh
 cp .env.example .env
@@ -27,7 +27,7 @@ Her film için /movie/{id}, her bölüm için /tv/{id}/{season}/{episode}. Kimli
 | GET /tv/259909/2/9/sprite.jpg | Tüm kareler, tek JPEG |
 | GET /tv/259909/2/9/thumbnails.vtt | WebVTT, sprite.jpg ve #xywh koordinatları |
 | GET /tv/259909/2/9/timeline.json | Her hücrenin startMs, endMs, x, y, width ve height değerleri |
-| GET /tv/259909/2/9/frame/125000.jpg | 125. saniyede gösterilecek tek JPEG |
+| GET /tv/259909/2/9/frame/125000.jpg | 125. saniyede gösterilecek tek JPEG, mümkünse 2 kat büyütülmüş |
 | GET /tv/259909/2/9/trickplay.json | Trickplay[MediaSourceId][Width] ve sayfa URL şablonu |
 | GET /tv/259909/2/9/tiles/0.jpg | Sıfırdan başlayan 10×10 sayfa |
 | GET /now | AIOStreams'te oynayan tek dosyayı bul ve doğrula |

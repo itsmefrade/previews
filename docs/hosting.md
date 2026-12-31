@@ -4,7 +4,7 @@
 
 The public API serves anonymous title lookups and images. The operator runs one Node.js / FFmpeg origin behind a Cloudflare Worker. Viewers need no account or backend. Hosting and traffic can incur costs. The free discovery service is separate from a full media origin.
 
-1. Copy `.env.example` to `.env`. Set `PREVIEWS_MODE=public` and generate a unique `PROVIDER_KEY` with `openssl rand -hex 32`. Leave all AIO fields, `ADDON_KEY` and `PREVIEWS_URL` empty.
+1. Copy `.env.example` to `.env`. Set `PREVIEWS_MODE=public` and generate a unique `PROVIDER_KEY` with `openssl rand -hex 32`. Leave all AIO fields, `ADDON_KEY` and `PREVIEWS_URL` empty. Upscaling is off in this mode.
 2. Run `docker compose up -d --build`. Route a dedicated HTTPS origin to `127.0.0.1:48361` using a tunnel or reverse proxy. Keep the bearer check enabled. Disable proxy caching on this hostname.
 3. With Wrangler authenticated, run these commands in `edge/`. Enter the origin URL without a trailing slash and the matching bearer key when prompted. Use a different hostname for the Worker.
 
@@ -21,6 +21,8 @@ The Worker admits 300 lookups and 1,800 versioned asset requests per IP per minu
 ## Private instance
 
 Keep `PREVIEWS_MODE=private` for personal AIOStreams sessions. Leave `PREVIEWS_URL` blank to contact sources directly. Optionally set it to the public Worker origin to retrieve the sprite and perform sync locally. The shared endpoint receives the title ID and episode coordinates. Credentials, filenames and file contents stay on the private instance. Never expose the private instance through the shared Worker.
+
+Single frames are [upscaled](../README.md#upscaling) on up to four CPU cores, one at a time. Set `PREVIEWS_UPSCALE=0` on a small host.
 
 ## Optional Browser Run
 

@@ -3,3 +3,6 @@
 !lib/**
 !server.mjs
 !package.json
+!package-lock.json
+!models/
+!models/**

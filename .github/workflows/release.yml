@@ -36,6 +36,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           npm test
+          npm ci
+          npm test
       - name: Validate Cloudflare bundles
         env:
           WRANGLER_SEND_METRICS: 'false'
@@ -54,11 +56,13 @@ jobs:
           docker cp "$container":/jellyfin "$JELLYFIN_DIR"
           export DOTNET_ROOT="$(dirname "$(readlink -f "$(command -v dotnet)")")"
           python3 scripts/release.py "$TAG"
+          bash jellyfin/check.sh
           (cd dist && sha256sum -c checksums.txt)
           "$RUNNER_TEMP/gitleaks/gitleaks" dir dist --redact --max-archive-depth 2
           AIO_URL=https://example.org AIO_TOKEN=fixture PROVIDER_KEY=fixture docker compose -p previews -f - config --quiet < compose.release.yaml
           docker build -t previews:test .
           docker run --rm previews:test node --input-type=module -e "import {service} from './server.mjs'; service({PREVIEWS_MODE:'public'})"
+          docker run --rm previews:test node --input-type=module -e "import {engine} from './lib/upscale.mjs'; import {ffmpeg} from './lib/images.mjs'; const picture=await ffmpeg([],['-f','lavfi','-i','testsrc2=size=160x90','-frames:v','1','-c:v','mjpeg','-f','image2pipe','pipe:1']); const large=await (await engine())(picture,{width:160,height:90}); if(large.length<=picture.length)throw Error('not upscaled')"
       - uses: actions/upload-artifact@v4
         with:
           name: packages

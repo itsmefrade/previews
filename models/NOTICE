@@ -1,0 +1,19 @@
+Copyright 2025 jcj83429
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+2xLiveActionV1_SPAN_490000
+https://github.com/jcj83429/upscaling/tree/5d8cdd2e17750b64be39ccab3a8763d91128fe15/2xLiveActionV1_SPAN
+
+Changes: converted to FP16 with a fixed 160 x 90 input. The Jellyfin plugin
+embeds the same weights without the graph.

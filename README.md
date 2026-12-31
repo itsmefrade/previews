@@ -37,7 +37,7 @@ The plugin uses Jellyfin’s FFmpeg. No Node.js or separate server is required. 
 
 The hosted API returns preview locations. Your client contacts the image hosts directly. For optional proxying of HTTP media requests, set `PREVIEWS_IMAGE_PROXY` in the self-hosted service’s private `.env` with Node 22.21+ or 24.5+. Browser fallbacks use their own network settings.
 
-Only a source installation of the standalone API needs Node.js 22.16+, FFmpeg and ffprobe. Docker includes them. Start the API from the project root.
+Only a source installation of the standalone API needs Node.js 22.16+, FFmpeg and ffprobe. npm packages are optional. Docker includes them. Start the API from the project root.
 
 ```sh
 npm start
@@ -103,7 +103,7 @@ Previews signs in again if the session expires. You can use `AIO_TOKEN` alone in
 **2. Start or update Previews** from that folder. [Review the Compose file](compose.release.yaml).
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/itsmefrade/previews/v1.3.0/compose.release.yaml | docker compose -p previews -f - up -d
+curl -fsSL https://raw.githubusercontent.com/itsmefrade/previews/v1.4.0/compose.release.yaml | docker compose -p previews -f - up -d
 ```
 
 **3. Start playback** through the AIOStreams Jellyfin API. On the same machine, set the shell variable `PROVIDER_KEY` to the value from your private file and request the timeline.
@@ -158,6 +158,19 @@ If a scene appears at **01:00** in the previews and **01:05** in your file, the 
 
 A single shift cannot correct scenes added or removed midway through a different cut.
 
+## Upscaling
+
+Source pictures are often 160×90. Previews doubles them to 320×180 on the CPU with [2xLiveActionV1_SPAN](models/NOTICE) by jcj83429, licensed under [Apache 2.0](models/LICENSE).
+
+| Where | What is upscaled | Requirement |
+| --- | --- | --- |
+| Jellyfin plugin | Every imported Trickplay picture up to 320 pixels wide | None. The model is part of the plugin. |
+| API | Single JPEGs from `frame/{positionMs}.jpg` | `onnxruntime-node`. Docker includes it. From source, run `npm ci`. |
+
+Sprites, tiles and WebVTT keep their original size, as do the `width` and `height` fields. The API upscales a frame when it is requested. `X-Preview-Upscaled` is `1` for an upscaled frame and `0` for the original, which is sent if the result takes longer than 1.5 seconds or several others are waiting. Request the frame again to get the larger one. The first request for a frame took about 80 ms on an Apple M4 Pro. Repeats come from memory.
+
+Set `PREVIEWS_UPSCALE=0` for the API or the Jellyfin service to turn it off. It is always off with `PREVIEWS_MODE=public`.
+
 ## API
 
 ```http
@@ -169,7 +182,7 @@ Use the URLs in the response. Keep their `v` parameter so every asset belongs to
 
 | Field | Output |
 | --- | --- |
-| `thumbnail` | One JPEG at `{positionMs}` |
+| `thumbnail` | One JPEG at `{positionMs}`, [upscaled](#upscaling) when possible |
 | `sprite` | All frames in a single JPEG |
 | `vtt` · `timeline` | WebVTT or JSON with timestamps and crop coordinates |
 | `trickplay` · `tile` | Jellyfin metadata and 10×10 JPEG sheets, starting at index 0 |

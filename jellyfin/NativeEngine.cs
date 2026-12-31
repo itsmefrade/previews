@@ -14,7 +14,9 @@ using System.Threading.Tasks;
 
 namespace Previews;
 
-internal record Prepared(string Source,int Width,int Height,int Count,int Interval,int Bandwidth,int Shift);
+internal record Prepared(string Source,int Width,int Height,int Count,int Interval,int Bandwidth,int Shift,string Folder,Frames Frames);
+// Matched pictures in order, and the filter that lays them out as 10x10 sheets.
+internal record Frames(string[] Input,string Filter,int Count,string Layout);
 internal record Grid(string Source,int W,int H,int Cols,int Rows,int Count,int Step,string Pattern);
 internal sealed class NativeEngine(string encoder,string work,CancellationToken ct,string dataPath)
 {
@@ -190,11 +192,14 @@ internal sealed class NativeEngine(string encoder,string work,CancellationToken 
         }
         return null;
     }
-    async Task<byte[]> Run(params string[] args){
-        var info=new ProcessStartInfo(encoder){UseShellExecute=false,CreateNoWindow=true,
+    Process Start(bool input,params string[] args){
+        var info=new ProcessStartInfo(encoder){UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=input,
             RedirectStandardError=true,RedirectStandardOutput=true,WorkingDirectory=work};
         foreach(var a in new[]{"-v","error","-nostdin","-xerror","-threads","2","-filter_threads","1"}.Concat(args))info.ArgumentList.Add(a);
-        using var p=Process.Start(info)??throw new InvalidOperationException();
+        return Process.Start(info)??throw new InvalidOperationException();
+    }
+    async Task<byte[]> Run(params string[] args){
+        using var p=Start(false,args);
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(35));
         using var reg=timeout.Token.Register(()=>{try{p.Kill(true);}catch{}});
@@ -312,10 +317,54 @@ internal sealed class NativeEngine(string encoder,string work,CancellationToken 
         int edge=Edge(sample,g.W,g.H),side=(int)Math.Round(g.W*edge/(double)g.H);
         string trim=edge==0?"":$",crop={g.W-2*side}:{g.H-2*edge}:{side}:{edge}:exact=1,scale={g.W}:{g.H}:flags=lanczos,setsar=1";
         string adjust=deltaFrames>0?$"tpad=start={deltaFrames}:start_mode=clone":$"trim=start_frame={-deltaFrames},setpts=PTS-STARTPTS";
-        string vf=cut+trim+$",settb=1/1,setpts=N,tpad=stop_mode=clone:stop=1,fps={repeat},{adjust},trim=end_frame={total},tile=10x10,format=yuvj444p";
+        string layout=$"settb=1/1,setpts=N,tpad=stop_mode=clone:stop=1,fps={repeat},{adjust},trim=end_frame={total},tile=10x10";
         Directory.CreateDirectory(Path.Combine(work,"out"));
-        await Run([..sheets,"-vf",vf,"-fps_mode","passthrough","-c:v","mjpeg","-q:v","2","-start_number","0","out/%d.jpg"]);
-        long max=Enumerable.Range(0,(total+99)/100).Max(i=>new FileInfo(Path.Combine(work,"out",i+".jpg")).Length);
-        return new(g.Source,g.W,g.H,total,interval,(int)Math.Ceiling(max*80.0/interval),shift);
+        await Run([..sheets,"-vf",cut+trim+","+layout+",format=yuvj444p",..Sheets("out","2")]);
+        // Pictures past the end of the video are never shown.
+        int used=Math.Min(g.Count,(total-deltaFrames+repeat-1)/repeat);
+        return new(g.Source,g.W,g.H,total,interval,Bandwidth("out",total,interval),shift,"out",new(sheets,cut+trim,used,layout));
+    }
+    static string[] Sheets(string folder,string quality)=>
+        ["-fps_mode","passthrough","-c:v","mjpeg","-q:v",quality,"-start_number","0",folder+"/%d.jpg"];
+    int Bandwidth(string folder,int total,int interval){
+        long max=Enumerable.Range(0,(total+99)/100).Max(i=>new FileInfo(Path.Combine(work,folder,i+".jpg")).Length);
+        return (int)Math.Ceiling(max*80.0/interval);
+    }
+
+    // Reads one picture at a time from FFmpeg, doubles it and hands it to a second FFmpeg for tiling.
+    // The unscaled sheets stay in place. Throws if the pictures cannot be finished within the budget.
+    public async Task<Prepared> Upscale(Prepared r,TimeSpan budget,CancellationToken token){
+        const string folder="large";
+        const int warmup=2,trial=8;
+        int w=r.Width,h=r.Height;
+        var scaler=new Upscaler(w,h);
+        byte[] small=new byte[w*h*3],large=new byte[small.Length*4];
+        Directory.CreateDirectory(Path.Combine(work,folder));
+        using var limit=CancellationTokenSource.CreateLinkedTokenSource(token);
+        limit.CancelAfter(budget);
+        using var source=Start(false,[..r.Frames.Input,"-vf",r.Frames.Filter+",format=rgb24","-frames:v",r.Frames.Count.ToString(),
+            "-fps_mode","passthrough","-f","rawvideo","pipe:1"]);
+        using var target=Start(true,["-f","rawvideo","-pix_fmt","rgb24","-s",$"{w*2}x{h*2}","-framerate","1","-i","pipe:0",
+            "-vf",r.Frames.Layout+",format=yuvj420p",..Sheets(folder,"3")]);
+        void Kill(){foreach(var p in new[]{source,target})try{p.Kill(true);}catch{}}
+        using var stop=limit.Token.Register(Kill);
+        try{
+            var drains=new[]{source.StandardError,target.StandardError,target.StandardOutput}
+                .Select(s=>s.BaseStream.CopyToAsync(Stream.Null,limit.Token)).ToArray();
+            var clock=new Stopwatch();
+            for(int i=0;i<r.Frames.Count;i++){
+                if(i==warmup)clock.Start();
+                await source.StandardOutput.BaseStream.ReadExactlyAsync(small,limit.Token);
+                scaler.Run(small,large,limit.Token);
+                await target.StandardInput.BaseStream.WriteAsync(large,limit.Token);
+                if(i==warmup+trial-1&&clock.Elapsed/trial*r.Frames.Count>budget)throw new TimeoutException();
+            }
+            target.StandardInput.Close();
+            await Task.WhenAll([..drains,source.WaitForExitAsync(limit.Token),target.WaitForExitAsync(limit.Token)]);
+            int sheets=(r.Count+99)/100;
+            if(source.ExitCode!=0||target.ExitCode!=0||Directory.GetFiles(Path.Combine(work,folder)).Length!=sheets)
+                throw new InvalidDataException("FFmpeg could not tile the upscaled pictures.");
+            return r with{Width=w*2,Height=h*2,Folder=folder,Bandwidth=Bandwidth(folder,r.Count,r.Interval)};
+        }finally{Kill();}
     }
 }

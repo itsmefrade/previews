@@ -4,6 +4,7 @@ import {createHash,randomUUID,timingSafeEqual} from 'node:crypto'
 import {pathToFileURL} from 'node:url'
 import {NoTiles,resolveID} from './lib/tilesource.mjs'
 import {align,render,frame} from './lib/images.mjs'
+import {upscaler} from './lib/upscale.mjs'
 import {Fault,requireThat,titleOf,route} from './lib/ids.mjs'
 import {aio} from './lib/aio.mjs'
 const stamp=ms=>new Date(ms).toISOString().slice(11,23)
@@ -41,8 +42,10 @@ async function readJSON(req){
  for await(const chunk of req){data+=chunk;requireThat(data.length<=4096,413,'body_too_large')}
  try{return JSON.parse(data)}catch{throw new Fault(400,'invalid_json')}
 }
-export function service(config=process.env,provider=providerFor(config.PREVIEWS_URL)){
+export function service(config=process.env,provider=providerFor(config.PREVIEWS_URL),upscale=upscaler()){
  const shared=config.PREVIEWS_MODE==='public'
+ // A public host shares its CPU between viewers.
+ const upscaling=!shared&&config.PREVIEWS_UPSCALE!=='0'
  if(!['private','public'].includes(config.PREVIEWS_MODE||'private'))throw Error('Invalid PREVIEWS_MODE')
  if(shared&&config.PREVIEWS_URL)throw Error('Public origin must use direct sources')
  if(shared&&Object.keys(config).some(k=>(k.startsWith('AIO_')||k==='ADDON_KEY')&&config[k]))throw Error('Remove personal credentials from the public service')
@@ -219,7 +222,10 @@ export function service(config=process.env,provider=providerFor(config.PREVIEWS_
     return send(200,r.tiles[n],'image/jpeg')
    }
    requireThat(n<m.durationMs,416,'position_outside_timeline')
-   return send(200,frame(r,Math.floor(n/m.intervalMs)),'image/jpeg')
+   const index=Math.floor(n/m.intervalMs),original=frame(r,index)
+   const large=upscaling?await upscale(r.id+'/'+index,original,m):undefined
+   res.setHeader('X-Preview-Upscaled',large?'1':'0')
+   return send(200,large||original,'image/jpeg')
   }catch(e){
    const x=e instanceof Fault?e:e instanceof NoTiles?new Fault(404,'no_previews'):new Fault(502,'preview_unavailable')
    if(!res.headersSent)send(x.status,{error:x.message,syncVerified:false})

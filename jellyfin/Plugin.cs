@@ -58,6 +58,8 @@ public sealed class ImportTask(IApplicationPaths paths, IMediaEncoder encoder, I
         }
         if(failed>0)throw new InvalidOperationException($"{failed} previews failed. Check Jellyfin playback settings and permissions.");
     }
+    static readonly bool Upscaling=Environment.GetEnvironmentVariable("PREVIEWS_UPSCALE")!="0";
+    static readonly TimeSpan UpscaleBudget=TimeSpan.FromMinutes(20);
     async Task Import(Video v,CancellationToken ct){
         if((await manager.GetTrickplayResolutions(v.Id)).Count>0)return;
         var ep=v as Episode;
@@ -74,6 +76,12 @@ public sealed class ImportTask(IApplicationPaths paths, IMediaEncoder encoder, I
             var result=await engine.Prepare(v.Path,TimeSpan.FromTicks(v.RunTimeTicks!.Value).TotalSeconds,
                 tmdb,imdb,ep?.ParentIndexNumber,ep?.IndexNumber);
             if(result==null){logger.LogInformation("Previews {Id} unavailable or unverified",v.Id);return;}
+            if(Upscaling&&result.Width<=Upscaler.MaxWidth){
+                try{result=await engine.Upscale(result,UpscaleBudget,ct);}
+                catch(Exception ex) when(!ct.IsCancellationRequested){
+                    logger.LogWarning("Previews {Id} kept at {Width} pixels ({Reason})",v.Id,result.Width,ex.GetType().Name);
+                }
+            }
             var info=new TrickplayInfo{ItemId=v.Id,Width=result.Width,Height=result.Height,TileWidth=10,TileHeight=10,
                 ThumbnailCount=result.Count,Interval=result.Interval,Bandwidth=result.Bandwidth};
             if(info.ThumbnailCount<1 || info.ThumbnailCount>20000 || info.Interval<1000 || info.Interval>60000)throw new InvalidDataException();
@@ -84,7 +92,7 @@ public sealed class ImportTask(IApplicationPaths paths, IMediaEncoder encoder, I
             var staging=dest+".previews-"+Guid.NewGuid().ToString("N");
             Directory.CreateDirectory(staging);
             try{
-                for(int i=0;i<(info.ThumbnailCount+99)/100;i++)File.Copy(Path.Combine(work,"out",i+".jpg"),Path.Combine(staging,i+".jpg"));
+                for(int i=0;i<(info.ThumbnailCount+99)/100;i++)File.Copy(Path.Combine(work,result.Folder,i+".jpg"),Path.Combine(staging,i+".jpg"));
                 ct.ThrowIfCancellationRequested();
                 Directory.Move(staging,dest);
                 try{await manager.SaveTrickplayInfo(info);}
